@@ -48,28 +48,62 @@
           }
         }
       }
+      @if (isPending()) {
+        <p class="pending-line">העוזר חושב…</p>
+      }
     </div>
 
-    <div class="answer-area" #answerArea>
+    <div #answerArea>
+      @if (isSolved()) {
+        <p class="solved-line"><a routerLink="/">חזרה לרשימת התרגילים</a></p>
+      }
       <label for="answer">התשובה שלכם</label>
       <textarea
         id="answer"
         dir="auto"
         rows="3"
         [maxlength]="answerMaxLength"
+        [readOnly]="isPending()"
+        [disabled]="isSolved()"
         [(ngModel)]="answer"
       ></textarea>
+      <!-- The region is in the page before a line arrives, so a screen reader announces the line. -->
+      <div role="alert">
+        <!-- No case for null: with no failure the region stays empty. -->
+        @switch (failure()) {
+          @case ('assistantUnavailable') {
+            <p class="failure-line">העוזר לא זמין כרגע.</p>
+          }
+          @case ('requestFailed') {
+            <p class="failure-line">משהו השתבש. נסו שוב.</p>
+          }
+        }
+      </div>
       <div class="actions">
         <button
           type="button"
           class="check-button"
-          [disabled]="isAnswerEmpty()"
+          [disabled]="isPending() || isSolved() || isAnswerEmpty()"
           (click)="checkAnswer()"
         >
           בדיקה
         </button>
-        <button type="button" class="help-button" (click)="askForHelp()">רמז</button>
-        <button type="button" class="start-over-button" (click)="startOver()">התחלה מחדש</button>
+        <button
+          type="button"
+          class="help-button"
+          [disabled]="isPending() || isSolved()"
+          (click)="askForHelp()"
+        >
+          רמז
+        </button>
+        <button
+          type="button"
+          class="start-over-button"
+          [disabled]="isPending()"
+          (click)="startOver()"
+        >
+          התחלה מחדש
+        </button>
       </div>
     </div>
   } @else {

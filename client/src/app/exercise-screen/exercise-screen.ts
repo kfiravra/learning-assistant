@@ -14,10 +14,11 @@ import { RouterLink } from '@angular/router';
 import type {
   AnswerStatus,
   AssistantResponse,
+  ErrorCode,
   PublicExercise,
   StudentAction,
 } from '../../../../shared/api';
-import { ApiService } from '../api.service';
+import { ApiService, errorCodeOf } from '../api.service';
 import { TextWithMath } from '../text-with-math';
 
 // The server refuses a longer answer (section 6 of ARCHITECTURE.md); the textarea stops the student first.
@@ -25,6 +26,8 @@ import { TextWithMath } from '../text-with-math';
 const answerMaxLength = 1000;
 // The highest help level (section 11): a hint shows its level out of this one.
 const maxHelpLevel = 3;
+// The one error code with a line of its own. Typed by the contract: a renamed code fails the build.
+const assistantUnavailable: ErrorCode = 'assistant_unavailable';
 
 // One line of the feed. The type describes the screen, not the contract: the server never sees it.
 type FeedEntry =
@@ -65,6 +68,16 @@ export class ExerciseScreen {
   protected readonly answer = signal('');
   protected readonly isAnswerEmpty = computed(() => this.answer().trim() === '');
 
+  // True from a click to its response or its failure. Nothing can be sent meanwhile, and starting over
+  // waits too: a response of the old session must not land in a new feed.
+  protected readonly isPending = signal(false);
+  // Which failure line stands by the input; null when the last action did not fail.
+  protected readonly failure = signal<'assistantUnavailable' | 'requestFailed' | null>(null);
+  // Derived from the feed, so starting over clears it with the feed.
+  protected readonly isSolved = computed(() =>
+    this.feed().some((entry) => entry.kind === 'assistantMessage' && entry.status === 'correct'),
+  );
+
   protected readonly answerMaxLength = answerMaxLength;
   protected readonly maxHelpLevel = maxHelpLevel;
 
@@ -79,11 +92,14 @@ export class ExerciseScreen {
       error: () => this.hasFailed.set(true),
     });
 
-    // After a new entry is drawn, the end of the screen comes into view: the newest entry sits right above
-    // the input, so the student sees the message and the place to answer it together.
+    // After a new entry, the pending line or a failure line is drawn, the end of the screen comes into
+    // view: the newest entry sits right above the input, so the student sees the message and the place to
+    // answer it together. A screen where nothing happened yet stays where it is.
     afterRenderEffect({
       read: () => {
-        if (this.feed().length === 0) {
+        const nothingHappenedYet =
+          this.feed().length === 0 && !this.isPending() && this.failure() === null;
+        if (nothingHappenedYet) {
           return;
         }
         this.answerArea()?.nativeElement.scrollIntoView({ block: 'nearest' });
@@ -110,9 +126,12 @@ export class ExerciseScreen {
     this.sessionId.set(crypto.randomUUID());
     this.feed.set([]);
     this.answer.set('');
+    this.failure.set(null);
   }
 
   private sendStudentAction(studentAction: StudentAction): void {
+    this.isPending.set(true);
+    this.failure.set(null);
     this.api.sendStudentAction(this.id(), studentAction).subscribe({
       next: (assistantResponse) => {
         this.addToFeed(studentAction, assistantResponse);
@@ -120,6 +139,16 @@ export class ExerciseScreen {
         if (studentAction.action === 'answer') {
           this.answer.set('');
         }
+        this.isPending.set(false);
+      },
+      // A failure adds nothing to the feed and keeps the text, so the student can send it again.
+      error: (failedResponse: unknown) => {
+        this.failure.set(
+          errorCodeOf(failedResponse) === assistantUnavailable
+            ? 'assistantUnavailable'
+            : 'requestFailed',
+        );
+        this.isPending.set(false);
       },
     });
   }

@@ -46,8 +46,18 @@ export function splitMathRuns(text: string): TextRun[] {
       }
     }
   `,
-  // The line breaks of an instruction or of a message are kept.
-  styles: ':host { white-space: pre-wrap; }',
+  // The line breaks of an instruction or of a message are kept. A math run moves to the next line whole
+  // instead of leaving `90 -` at the end of one line and `50` at the start of the next; a run longer than
+  // the line still wraps inside its own box.
+  styles: `
+    :host {
+      white-space: pre-wrap;
+    }
+    span[dir='ltr'] {
+      display: inline-block;
+      max-inline-size: 100%;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextWithMath {

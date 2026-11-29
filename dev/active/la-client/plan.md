@@ -187,27 +187,27 @@ Commit: `feat(client): the exercise screen` when green, with `-- client/ dev/act
 
 ### Phase 3: the pending, error and solved states, the line for a missing key, the layout at 390 wide
 
-- [ ] Pending: an `isPending` signal, true from the click to the response or the failure. While it is true the two
+- [x] Pending: an `isPending` signal, true from the click to the response or the failure. While it is true the two
       buttons and `התחלה מחדש` are disabled, the textarea is read-only, and the feed ends with the line
       `העוזר חושב…`. The line is not a feed entry.
-- [ ] A failed request: `assistant_unavailable` shows `העוזר לא זמין כרגע.`, anything else shows
+- [x] A failed request: `assistant_unavailable` shows `העוזר לא זמין כרגע.`, anything else shows
       `משהו השתבש. נסו שוב.` The line sits by the input with `role="alert"`, the text of the textarea stays,
       nothing is added to the feed, and the next click clears the line. The error code is read from the body of
       the failed response as `unknown`, narrowed by checks; a cast with `as` is not a check.
-- [ ] Solved: a response with the status `correct` sets an `isSolved` signal. The textarea and both buttons are
+- [x] Solved: a response with the status `correct` sets an `isSolved` signal. The textarea and both buttons are
       disabled and the link `חזרה לרשימת התרגילים` shows. `התחלה מחדש` stays active and clears the solved state
       and any error line with the rest.
-- [ ] The missing key: the shell asks for the health once. When `llm` is false it shows, at the top of every
+- [x] The missing key: the shell asks for the health once. When `llm` is false it shows, at the top of every
       screen, `אין מפתח API. בדיקת התשובות במתמטיקה עובדת, העוזר לא.` A failed health request shows no line.
-- [ ] The layout at 390 wide: one column; the textarea takes the full inline size; the two buttons sit side by
+- [x] The layout at 390 wide: one column; the textarea takes the full inline size; the two buttons sit side by
       side and are at least 44px high; a long word or a long expression in the feed wraps
       (`overflow-wrap: anywhere`) and the page never scrolls sideways; line breaks in an answer and in a message
       are kept. Logical properties only: no `left`, no `right`.
-- [ ] The look, at both widths: the student's entries and the assistant's entries can be told apart without
+- [x] The look, at both widths: the student's entries and the assistant's entries can be told apart without
       colour alone; a status is always a text label; a disabled button looks disabled; the focus outline is
       visible on the links, the textarea and the three buttons.
-- [ ] `npm run build` is green.
-- [ ] Do the routes exist? `server/app.ts` answers `GET /api/exercises` and `POST /api/exercises/:id/actions`,
+- [x] `npm run build` is green.
+- [x] Do the routes exist? `server/app.ts` answers `GET /api/exercises` and `POST /api/exercises/:id/actions`,
       and the server task has committed them.
       - They do: make sure nothing listens on 3000 or 4200 (the server session may hold them: then ask Kfir),
         run `npm run dev`, and hand the flow below to the tester agent with
@@ -215,7 +215,7 @@ Commit: `feat(client): the exercise screen` when green, with `-- client/ dev/act
         what it finds in `client/`, build again.
       - They do not: write into `notes.md` that the look at 1280 and at 390 wide moves to task 4, with the flow
         below.
-- [ ] Tick the steps, update `notes.md`.
+- [x] Tick the steps, update `notes.md`.
 
 Verify: `npm run build` (or `/check client/`)
 Commit: `feat(client): pending, error and solved states, and the narrow layout` when green, with

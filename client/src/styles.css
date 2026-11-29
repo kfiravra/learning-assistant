@@ -15,6 +15,9 @@
   --accent: #1f5a96;
   --accent-strong: #174675;
   --failure-text: #9b2226;
+  /* A disabled control: readable, and plainly not the look of a live one. */
+  --disabled-surface: #e6e9ee;
+  --disabled-text: #6b7684;
 
   --notice-surface: #fdf3d7;
   --notice-line: #ecd9a0;

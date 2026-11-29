@@ -1,12 +1,13 @@
 # la-client: the Angular client notes
 ## State
-Phases 1 and 2 are done and the build is green: the list screen, and the exercise screen with the feed, the
-textarea, `בדיקה`, `רמז` and `התחלה מחדש`. Phase 3 is next. No route of the server exists on this branch yet, so
-nothing was clicked through.
+The three phases are done and `npm run build` is green. The client was never run against the real server: its
+routes are not on this branch. What was seen in a browser was seen against a stand-in (the Log, 2026-11-29).
 ## Next
-1. Phase 3: the pending state, the failure line, the solved state.
-2. The layout at 390 wide and the look at both widths.
-3. Do the routes exist in `server/app.ts`? On this branch they do not: the look moves to task 4.
+1. Kfir: review and merge the pull request of `feat/client`.
+2. Task 4, once `feat/server` is merged too: `npm run dev`, then the flow for the tester at the end of Phase 3
+   in `plan.md`, at 1280 and at 390 wide, with and without a key.
+3. Task 4, if a message of the real model holds `*`, `/`, `×`, `÷` or brackets: `splitMathRuns` splits it at the
+   wrong place (the Log of Phase 2).
 ## Blockers
 None.
 ## Last reviewed
@@ -101,3 +102,49 @@ None.
   that ticked the steps stopped on a wrong count of mine (12 steps, not 11) and the commit ran anyway, so the
   ticks and these notes are the commit after it. `prettier --check client/src` flags `client/src/main.ts`, a
   file of task 1 that this task did not touch.
+- 2026-11-29 how Phase 3 read the plan where it gave no detail:
+  - `isSolved` is a `computed()` over the feed, not a signal that a response sets: an assistant entry with the
+    status `correct` is what solved means, and `התחלה מחדש` clears it with the feed
+    (`.claude/rules/angular.md`: derived, never a stored copy).
+  - The error code is read by `errorCodeOf` in `api.service.ts`, so `HttpErrorResponse` stays in the one file
+    that knows HTTP. The screen compares the code with a constant typed `ErrorCode`.
+  - The failure switch has no `@default never`: `failure()` is a call, and a call is not narrowed from one
+    case to the next, so the check fails the build. With no failure the region is empty.
+  - The failure line stands between the textarea and the buttons. On a solved exercise the link back to the
+    list stands above the label of the textarea.
+  - A math run is an inline block: at 390 wide `90 - 50` broke into `90 -` and `50` on two lines; now a run
+    moves to the next line whole, and a run longer than the line wraps inside its own box.
+- 2026-11-29 the routes: `server/app.ts` on this branch answers `/api/health` only, and `feat/server` (at
+  `3ebd20e`, the validator and the sessions) has no route yet. So the look at 1280 and at 390 wide against the
+  real server moves to task 4, with the flow for the tester at the end of Phase 3 in `plan.md`. The tester
+  agent was not run.
+- 2026-11-29 what was looked at instead, so the screens were not sent unseen. A scratch script outside the
+  repository served the built client and answered the three routes of the contract with canned replies (ports
+  3111 to 3113; 3000 and 4200 were not touched), and drove headless Chromium through the Playwright library at
+  1280 by 800 and at 390 by 844. It is my stand-in, written from section 6: it shows the client against the
+  contract, not the two sides together. Seen at both widths:
+  - The list: the heading, three subjects in the order returned, five links. In `חשבו: 92 - 57`, on the list
+    and in the instructions, 92 stands to the left of 57; the text of the instructions has no added space.
+  - `בדיקה` is disabled on an empty textarea and on spaces; `maxlength` is 1000.
+  - Pending: the three buttons disabled, the textarea read-only, `העוזר חושב…` in the feed and no entry yet.
+  - `40` gives `עוד לא` and an empty textarea; `30 + 5` gives `בדרך הנכונה`; a help click gives `ביקשתי רמז`
+    and `רמז 1 מתוך 3` and keeps the text of the textarea.
+  - A 500 gives `משהו השתבש. נסו שוב.`, keeps the text, adds nothing to the feed. A 503 with
+    `assistant_unavailable` gives `העוזר לא זמין כרגע.`; the next click clears the line.
+  - `35` gives `נכון`: the textarea and the two buttons disabled, `התחלה מחדש` active, the link back shown.
+    `התחלה מחדש` empties the feed, and the next answer goes out in a new session.
+  - An unknown id shows `התרגיל לא נמצא.` and the link; any other path lands on `/`; the name in the header
+    leads to `/`. Without a key the line for a missing key is on both screens. A failed list shows the failure
+    line on both screens.
+  - The page never scrolls sideways, with a word of 90 letters and with a sum of 30 terms; line breaks are
+    kept; the three buttons are 44px high on one row; the textarea takes the whole column; after each response
+    the input area ends at the bottom of the viewport.
+  - The request bodies held `action`, `sessionId` and `answer` only. The console showed nothing but the 500
+    and the 503 that the stand-in returned on purpose.
+  The look found two faults, both fixed in Phase 3: a disabled `בדיקה` under the pointer took its hover colour
+  (the hover rules now name `:enabled`), and the split math run above. The screenshots are not in the
+  repository.
+- 2026-11-29 not done, and known: the exercise screen keeps its feed if the router reuses it for another id; no
+  link of the client leads from one exercise to another, and a typed address reloads the page. No focus is
+  moved after a response.
+- 2026-11-29 Phase 3 done, `npm run build` green.
