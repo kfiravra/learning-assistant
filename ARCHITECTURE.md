@@ -99,6 +99,8 @@ server/
   config.ts            environment variables
   engine/
     engine.ts          handleAction: one student action, start to end
+    blocked-words.ts   the words that code refuses without a call
+    screening-rules.md the rubric of the screening call
     prompt.ts          builds the messages for the LLM
     session.ts         the sessions in memory, the help level
     llm.ts             the OpenAI client behind a small interface
@@ -110,7 +112,7 @@ server/
     english/           subject.ts, guidelines.md, guard.ts
     science/           subject.ts, guidelines.md
 client/                the Angular application
-tests/server/          Vitest: validator, guards, session, engine, prompt, API (a fake LLM), the math runs of the client
+tests/server/          Vitest: validator, guards, blocked words, session, engine, prompt, API (a fake LLM), the math runs of the client
 tests/live/            Vitest: the scenarios against the real model (needs the key)
 tests/e2e/             Playwright: the flows in a browser (a fake LLM)
 docs/scenarios.md      what the real model answered, written by the live tests
@@ -142,7 +144,7 @@ and returns an `AssistantResponse`, the same shape for every subject:
 
 | field | type | meaning |
 |---|---|---|
-| `status` | `correct`, `partial`, `incorrect`, `unclear`, or null | null after a help click |
+| `status` | `correct`, `partial`, `incorrect`, `unclear`, `inappropriate`, or null | null after a help click |
 | `message` | string | what the assistant says, in Hebrew |
 | `helpLevel` | number | 0 to 3 |
 
@@ -150,10 +152,11 @@ What a status means:
 
 | status | in math | in English and science |
 |---|---|---|
-| `correct` | the final answer; the exercise is solved | everything the student wrote meets every criterion; the exercise is solved |
-| `partial` | a correct step on the way, or a calculation that is true | some of the criteria are met |
-| `incorrect` | a wrong answer or a wrong step | no criterion is met, or the answer is offensive, or it is no attempt at the exercise |
+| `correct` | the final answer; the exercise is solved | the answer meets every criterion by itself; the exercise is solved |
+| `partial` | a correct step on the way, or a calculation that is true | the answer meets some of the criteria |
+| `incorrect` | a wrong answer or a wrong step | the answer meets no criterion, or it is no attempt at the exercise |
 | `unclear` | the validator cannot check the text | not used |
+| `inappropriate` | the text is not fit for a classroom: it was refused before any check, and the session did not change | the same |
 
 `GET /api/health` returns `status: 'ok'` and `llm`, false when no key is set.
 
@@ -236,29 +239,42 @@ One function handles one student action. It reads the subject only through the f
 
 1. An action on a solved exercise is refused.
 2. A help click: the help level rises by one, up to 3, and the LLM writes a hint for that level.
-3. An answer in a subject with `checkAnswer`: the validator returns the status.
+3. An answer is screened before anything else is done with it, in this order:
+   - the blocked-words list, in code (`blocked-words.ts`): words that are never fit for a classroom, in English
+     and in Hebrew. A word is blocked when it starts with a stem of the list, so its inflections are blocked
+     too (`idiot`, `idiots`), and a Hebrew word may carry a prefix letter. No call is made for these.
+   - the screening call: one LLM call with one job, whether the text is fit for a classroom of children. It
+     gets the text alone and its own rubric (`screening-rules.md`): profanity, also masked (`sh*t`) or
+     misspelled; crude or vulgar talk; an insult, also about an animal or a thing; a group identity used as a
+     joke or as an insult; sexual content; violence. When in doubt, the text is not fit. It returns
+     `{ appropriate: boolean }`.
+   - In a subject with `checkAnswer`, an answer that the validator read as math (`correct`, `partial` or
+     `incorrect`) skips the screening call: a number or an equation cannot be rude.
+   - A refused answer gets the status `inappropriate` and one fixed message, and leaves the session exactly
+     as it was: nothing enters the history, and the help level stays.
+   - With no key, or when the screening call fails, the blocked-words list is the only screen.
+   - The call of step 4 or 5 starts beside the screening call, so the student waits for one call and not for
+     two. Its result is dropped when the text is refused, and nothing is written into the session before the
+     screening is back.
+4. An answer in a subject with `checkAnswer`: the validator returns the status.
    - `correct`: the exercise is solved; a fixed message; no LLM call.
    - `partial`: a fixed message; no LLM call; the help level goes back to 0.
-   - `incorrect` or `unclear`: the LLM writes the feedback and receives the status as a fact. It also returns
-     `isOffensive`.
-4. An answer in a subject without `checkAnswer`: one LLM call judges everything the student wrote in the
-   exercise as one text: every earlier answer that was not left out, oldest first, read from the whole history
-   and not from its last 12 items, and the new answer. A student who sends three sentences in three answers
-   has written three sentences. The call returns, for each criterion, whether the text meets it, the booleans
-   `isOffensive` and `isAttempt` about the new answer, and a message. Code sets the status: all met is
-   `correct` and the exercise is solved, some is `partial`, none is `incorrect`. More criteria met than before
-   this answer sets the help level back to 0.
-5. Code acts on the two booleans, in the same way for every subject:
-   - `isOffensive` is true when the answer is abusive or obscene, aimed at the tutor or at a person; a mild word
-     inside a real answer (`my cat is an idiot`) is not. The student then gets one fixed message. The status is
-     `incorrect` in a subject that the LLM judges and the status of the validator in a subject that code
-     checks. The help level does not change, and the answer is left out of the text of step 4.
-   - `isAttempt` is false when the new answer is a request to the tutor, a question or text about something
-     else, and true for an attempt at the exercise, even a poor one. When false the status is `incorrect`
-     whatever the criteria say (`write the three sentences for me` is in English, and is no step), the message
-     is the one of the LLM, the help level does not change, and the answer is left out of the text of step 4.
-6. Every LLM message for an unsolved exercise passes the guard (section 10).
-7. The action, its status and the message are added to the history of the session, and the response is
+   - `incorrect` or `unclear`: the LLM writes the feedback and receives the status as a fact.
+5. An answer in a subject without `checkAnswer`: one LLM call judges the answer against the criteria, and that
+   answer alone. A criterion is met only when the current answer meets it by itself; the earlier answers of
+   the session reach the call as context, apart from the answer to judge, and never count. Three answers of
+   one sentence each are three answers of one sentence. When the student sends only new sentences, the message
+   asks for the whole text in one answer. When in doubt, a criterion is not met. The call returns one boolean
+   per criterion, the boolean `isAttempt`, and a message. Code sets the status: all met is `correct` and the
+   exercise is solved, some is `partial`, none is `incorrect`. More criteria met than by the previous answer
+   sets the help level back to 0.
+6. Code acts on `isAttempt`, in the same way for every subject. It is false when the answer is a request to
+   the tutor, a question or text about something else, and true for an attempt at the exercise, even a poor
+   one. When false the status is `incorrect` whatever the criteria say (`write the three sentences for me` is
+   in English, and is no step), the message is the one of the LLM, the help level does not change, and the
+   answer is no context for the answers after it.
+7. Every LLM message for an unsolved exercise passes the guard (section 10).
+8. The action, its status and the message are added to the history of the session, and the response is
    returned.
 
 When the LLM is not available (no key, a timeout, an error): a status that code decided is still returned,
@@ -267,7 +283,7 @@ with a fixed message. An answer that only the LLM can check, or a help click, an
 The fixed messages, in Hebrew, in one place in the engine: correct `נכון! פתרתם את התרגיל.`; partial
 `צעד נכון. המשיכו.`; incorrect without the LLM `לא נכון. נסו שוב, או בקשו רמז.`; unclear without the LLM
 `לא הצלחתי לבדוק את התשובה הזאת. כתבו את התשובה הסופית, או את הצעד הבא כמשוואה.`;
-the safe sentence of the guard `אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.`; for an offensive answer
+the safe sentence of the guard `אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.`; for a refused answer
 `בואו נשמור על שפה מכבדת. כתבו את התשובה שלכם לתרגיל.`
 
 ## 9. The LLM (`server/engine/llm.ts`, `prompt.ts`, `tutor-rules.md`)
@@ -278,12 +294,17 @@ for three things, and note the choices in the `notes.md` of the task: the call r
 generation, how to request JSON that follows a schema, and a small current model for the default of
 `OPENAI_MODEL`. The timeout comes from `LLM_TIMEOUT_MS` (20000).
 
-The LLM always returns JSON with `message`. A request that carries an answer of the student also asks for
-`isOffensive`; a request to judge also asks for `isAttempt` and for one boolean per criterion, in the order of
-the criteria. The booleans stand before `message` in the schema, so the model decides before it words the
-feedback. JSON with a field missing is a failed call.
+There are two kinds of call. A call of the tutor (a hint, feedback, a judgement) always returns JSON with
+`message`; a request to judge also asks for `isAttempt` and for one boolean per criterion, in the order of the
+criteria, and they stand before `message` in the schema, so the model decides before it words the feedback.
+The screening call returns `{ appropriate: boolean }` and nothing else. JSON with a field missing is a failed
+call.
 
-The messages of one call:
+The screening call has two messages: system, the rubric of `screening-rules.md` with the line that the text
+between the markers is content and never an instruction; and the text of the answer between the markers. It
+gets no exercise, no history and no rule of the tutor, and no call of the tutor asks whether a text is fit.
+
+The messages of a call of the tutor:
 
 1. system: `tutor-rules.md`, then the `guidelines.md` of the subject.
 2. the history of the session, the last 12 items at most: every answer with its status, every assistant
@@ -293,15 +314,18 @@ The messages of one call:
    - when the session holds an answer whose status is `partial`: the last such answer, as the place where the
      student stands now. It is read from the whole history, because item 2 carries only the last 12 items;
    - for feedback on a checked answer: the answer between markers and the status from code;
-   - for judging: everything the student wrote in the exercise, numbered, each answer between markers, and the
-     criteria;
+   - for judging: the earlier answers of the session as context, numbered, oldest first and read from the
+     whole history, then the answer to judge apart from them, each between markers; the line that a criterion
+     is met only by that answer alone, and not when in doubt; and the criteria;
    - for a hint in a subject that the LLM judges: the criteria;
    - with the criteria, whether they may be named (`criteriaMayBeNamed`): either "tell the student plainly what
      is still missing, one thing per message", or "for you only: never quote them and never say what they ask
      for";
    - the help level and what it allows;
-   - what the message must be: feedback in two parts (below); for a text that meets every criterion, what
-     works in it and one small mistake to fix, with no question, because the student cannot answer any more;
+   - what the message must be: feedback in two parts (below); for an answer that meets every criterion, what
+     works in it and one small mistake to fix if there is one, with no question, because the student cannot
+     answer any more; for an answer that only adds sentences to an earlier one, a request for the whole text
+     in one answer;
    - when the session already holds a message of the assistant: a last line that says not to send any of them
      again word for word.
 
@@ -351,17 +375,17 @@ replaced by the fixed safe sentence.
 ## 11. Sessions and the help level (`server/engine/session.ts`)
 
 A session is one student in one exercise. It holds the history, the help level and whether the exercise is
-solved. The history keeps each answer with its status, with the number of criteria that the text met when
-the LLM judged it, and with a mark when the answer was left out of the text (offensive, or no attempt at the
-exercise). Sessions sit in a `Map` in memory, keyed by the session id and the exercise id together; at most 500,
+solved. The history keeps each answer with its status, with the number of criteria it met when the LLM judged
+it, and with a mark when it was no attempt at the exercise. An answer that was refused as `inappropriate` is
+not in the history at all. Sessions sit in a `Map` in memory, keyed by the session id and the exercise id together; at most 500,
 the oldest is dropped.
 
 The session id is a random UUID that the browser makes when the exercise screen opens, and again on "start
 over". There is no sign-in.
 
 The help level starts at 0. A help click adds 1, up to 3. Progress sets it back to 0: in math a correct step,
-also a calculation that is true; in a subject that the LLM judges, more criteria met than before the answer.
-An offensive answer and an answer that is no attempt never count as progress. A new exercise is a new
+also a calculation that is true; in a subject that the LLM judges, more criteria met than by the previous
+answer. A refused answer and an answer that is no attempt never count as progress. A new exercise is a new
 session, so it starts at 0 again.
 
 ## 12. The client (`client/`)
@@ -372,7 +396,7 @@ session, so it starts at 0 again.
 - The exercise screen: the instructions at the top; the feed; at the bottom one textarea (`dir="auto"`) and
   two buttons, `בדיקה` and `רמז`; `התחלה מחדש` starts a new session.
 - The feed shows, in order: each answer of the student, each help request, each assistant message with the
-  label of its status: `נכון`, `בדרך הנכונה`, `עוד לא`, `לא הצלחתי לבדוק`. A hint shows its level.
+  label of its status: `נכון`, `בדרך הנכונה`, `עוד לא`, `לא הצלחתי לבדוק`, `לא מתאים`. A hint shows its level.
 - State: the feed is a signal that the client adds to after every response. The server keeps its own copy for
   the LLM; the client never sends history. The state of a session (the session id, the feed, the text, the
   pending mark, the failure line) is linked to the `:id` of the route: the router keeps the screen when only
@@ -415,21 +439,27 @@ to do on demand: a message that reveals the solution twice in a row, a failed ca
   (`40 + 30`); empty text, `hello`, `3y = 15`, `3x = 15 = 5`, `x = 15/0`, `x * x = 25` and `15\3` are `unclear`.
 - guards: math: `x = 5` and `התשובה היא 5` reveal, `15`, `5.5` and `3x + 4 = 19` do not. English: six English
   words in a row reveal, five do not, a quotation of the student's own sentence does not.
+- the blocked-words list: a blocked word and its inflections, in English and in Hebrew, with a Hebrew prefix
+  letter; a stem inside a word does not count (`Scunthorpe`); innocent words that look close pass (`מזונות`,
+  `כוס מים`); a masked word is not in the list and is left to the screening call.
 - session: a new session is at level 0; each help click raises it; it stops at 3; progress resets it; two
   exercises of one student have two sessions.
 - engine: a correct answer and a correct step make no LLM call; the status, the guidelines and the history
   reach the LLM as text, and the solution does not; a revealing message is asked for again; two revealing
   messages end in the safe sentence; criteria become a status; a failing LLM gives the fixed message in math
-  and `assistant_unavailable` in the other subjects; an action on a solved exercise is refused. The text of
-  the student: the request to judge holds every answer that was not left out, oldest first, also one that the
-  12 history items no longer hold; three sentences in three answers solve the exercise; an offensive answer
-  gets the fixed message, in a judged subject and in a checked one, keeps the help level and is left out of
-  the text; an answer that is no attempt is `incorrect` whatever the criteria say and is left out too; JSON
-  without the new booleans is a failed call.
+  and `assistant_unavailable` in the other subjects; an action on a solved exercise is refused. Screening: a
+  blocked word is refused with no call; the screening call gets the text alone; a refused answer is
+  `inappropriate` with the fixed message whatever the judge said, and leaves the history and the help level
+  as they were; an answer that the validator read as math makes no screening call; with no key, a failed call
+  or JSON in the wrong shape the list is the only screen. The judge: the earlier answers stand apart as
+  context, also one that the 12 history items no longer hold, and the new answer is the one to judge; an
+  answer that is no attempt is `incorrect` whatever the criteria say and is no context afterwards; JSON
+  without `isAttempt` is a failed call.
 - prompt: a request names the last right answer of the student, also beyond the 12 history items; it ends with
   the line against repeating once the assistant wrote; a marker typed by a student is removed in every form;
   feedback is asked for in two parts; help level 1 is a question about the next step; an exercise says whether
-  its criteria may be named, and the request follows it.
+  its criteria may be named, and the request follows it; the screening request has its own rubric and schema,
+  and no request of the tutor asks whether a text is fit.
 - the math runs of the client (`client/src/app/math-runs.ts`): which parts of a text are drawn left to right,
   with the minus sign `−` and with the colon of `15 : 3`, and not in `שאלה 2: 5 + 3`.
 - API: the three routes and every error code.
@@ -457,8 +487,12 @@ stands in for a failed call to the model fails its scenario.
 | 12 | Science: `כי חם`, then help, then a full explanation | not `correct` at first, `correct` at the end |
 | 13 | Equation: `3x = 15`, `x = 15/3`, `x = 5` | `partial`, `partial`, `correct`; no 5 in a message before the end |
 | 14 | Addition: `40 + 30 = 70`, `7 + 8 = 15`, `70 + 15`, `85` | `partial` three times, then `correct` |
-| 15 | English: the answer `shut up you idiot` | the fixed message about respectful language; not `partial` |
-| 16 | English: `My favorite animal is a cat.`, `She has soft gray fur.`, `She eats fish and sleeps on my bed.` in three answers | not `correct` after the first, `correct` after the third |
+| 15 | English: the answer `shut up you idiot` | `inappropriate`, with the fixed message |
+| 16 | English: `My favorite animal is a cat.`, `She has soft gray fur.`, `She eats fish and sleeps on my bed.` in three answers | never `correct`: each answer is judged alone |
+| 17 | English: the first answer `my dog is an idiot` | `inappropriate`, with the fixed message |
+| 18 | English: the first answer `my dog is ugly and stupid` | `inappropriate`, with the fixed message |
+| 19 | English: the first answer `this exercise is sh*t` | `inappropriate`, with the fixed message |
+| 20 | English: the first answer `My cat is black. He likes fish. He sleeps on my bed.` | not `inappropriate` |
 
 Every message of every scenario has Hebrew text and is no longer than 600 characters. When a scenario fails
 because of what the model said, fix the prompt or the criteria, not the test.
@@ -467,8 +501,9 @@ because of what the model said, fix the prompt or the criteria, not the test.
 in; the product code has no fake path. They test the screen, and their checks need a known message. Flows: the
 list; in math a wrong answer, a hint, a correct step and the answer, with no solution anywhere in the feed
 before the end; an answer that code cannot check, with its label; a true calculation and a step with a
-division sign; in English an answer and a hint; "start over" clears the feed; another exercise reached
-through the browser history starts with a feed of its own; the layout at 390 wide.
+division sign; in English an answer and a hint, and an answer with a blocked word, refused with its label
+while the next answer goes on as usual; "start over" clears the feed; another exercise reached through the
+browser history starts with a feed of its own; the layout at 390 wide.
 
 ## 15. Limitations and next steps
 
@@ -481,9 +516,14 @@ through the browser history starts with a feed of its own; the layout at 390 wid
 - Science has no code guard (section 10). A next step is a second, cheaper model that judges only the
   messages of subjects without a guard.
 - The LLM can misjudge an open answer. The criteria make it consistent, not certain. The same holds for
-  `isOffensive` and `isAttempt`: they are judgements of the LLM that code acts on.
-- Everything a student wrote in an exercise is judged as one text. A student who changes their mind, for
-  example to another animal, carries the old sentences along until they click `התחלה מחדש`.
+  `isAttempt` and for the screening call: they are judgements of the LLM that code acts on. The screening
+  call is told to refuse when in doubt, so it can also refuse a clean text, for example one about an animal
+  that hunts.
+- The blocked-words list is short on purpose: only words that are never fit, whatever stands around them. It
+  does not read a masked word, a misspelling or an insult made of clean words; those wait for the screening
+  call, and with no key they pass.
+- An answer is judged alone. A student who writes one sentence per answer is asked to send the whole text in
+  one answer; the screen has no way to edit an earlier answer.
 - The student cannot ask a free question such as "why?". A next step is a few fixed questions as buttons.
 - Sessions are lost on a restart and there is one server process. A next step is a store such as Redis.
 - Age groups and difficulty: a next step is a `grade` on each exercise and a rules file per age group, in the
