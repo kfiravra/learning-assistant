@@ -2,13 +2,36 @@
 
 ## State
 
-Phases 1 to 3 done on the branch `feat/contract`: one install, the eight scripts, the contract, a server that
-reads its configuration and answers `GET /api/health`, and an Angular application that builds and shows the
-health. Phase 4, the gate, not started.
+Done. The gate passed on `2b2136a` (2026-11-29, branch `feat/contract`): `npm run check` is green, `npm start`
+answers `/api/health` and serves the page, `git status` shows no `.env`. The root files and `shared/api.ts`
+are frozen from that commit. The branch is pushed and a pull request to `main` is open; the merge is Kfir's.
 
 ## Next
 
-1. Phase 4, first step: `npm run check`, then `npm start` and the four `curl` checks.
+1. Kfir: whether `/phase-review shared` runs on the contract before the merge (asked in the pull request). A
+   finding gets its own commit on this branch, `fix(shared): ...`.
+2. Kfir merges the pull request; tasks 2 and 3 then start from `main`, each in its own worktree and branch.
+
+## Hand-over
+
+- Task 2 (server): `createApp({ llmAvailable }: { llmAvailable: boolean }): Express` in `server/app.ts`;
+  replace the one fact with the LLM object or `null` and change `tests/server/api.test.ts` with it (three
+  tests, it is yours now). `server/config.ts` exports `openAiApiKey` (`string | null`), `openAiModel`, `port`
+  and `llmTimeoutMs`; the default model is the constant `defaultOpenAiModel`, `gpt-6-luna`, with its source in
+  the Log: confirm it when you write `llm.ts`. Not handled yet: a body that is not JSON reaches the error
+  handler and answers 500, it has to become `bad_request`. The fallback sends `index.html` with `root`; keep
+  it, the worktrees live under a hidden folder.
+- Task 3 (client): `client/src/app/api.service.ts` has `ApiService` with `health()` only, the one place with
+  `HttpClient`. `client/proxy.conf.json` sends `/api/**` to `http://localhost:3000` (restart `ng serve` after
+  a change). The build lands in `client/dist/client/browser`. `app.routes.ts` is empty and `app.html` ends
+  with `<router-outlet />`; the page of the shell (`app.ts`, `app.html`, `app.css`, `styles.css`) is yours to
+  replace. A response reaches the page by subscribe and `set` on a signal (the Log has why).
+- Task 4 (delivery): `playwright.config.ts` starts `tsx tests/e2e/server.ts` (you write it: the application
+  with a fake LLM), waits for `http://localhost:3000/api/health`, never reuses a running server, and reads
+  `tests/e2e` only. `npm run e2e` builds the client first. The browser is one command,
+  `npx playwright install chromium`. Until your tests exist `npx playwright test --list` and
+  `npm run test:live` end with "no tests found" and exit 1.
+- Kfir's README: the section "Facts for the README" below.
 
 ## Blockers
 
@@ -26,6 +49,9 @@ health. Phase 4, the gate, not started.
 - The E2E tests need the browser once: `npx playwright install chromium`. `npm install` does not download it.
 - Vitest is held at 4.0: Vitest 5 conflicts with the builder of Angular 21, and 4.1 makes npm 10 crash while
   resolving (it accepts Vite 8).
+- `npm install` ends with "18 vulnerabilities (17 moderate, 1 critical)". All are in development tools. The
+  critical one is `vitest`, through `@vitest/mocker`: a file can be read while the Vitest UI server listens,
+  and nothing here starts it. Its fix is above the 4.0 range.
 
 ## Log
 
@@ -112,3 +138,16 @@ health. Phase 4, the gate, not started.
   console, one `GET /api/health` with 200. For task 3: with the empty routes `/exercise/equation-1` shows
   the page of the shell, the address becomes `/` and the console has `NG04002: Cannot match any routes`.
   Both ports were free after the stop.
+- 2026-11-29 phase 4, the gate, on `2b2136a`. `npm run check` is green (the type check, three tests, the
+  build). `npm start`: `/api/health` gives `{"status":"ok","llm":false}`; `/` and `/exercise/equation-1` give
+  the page with `<app-root`; the bundle arrives as `text/javascript`; `/api/nope` gives
+  `{"error":"not_found"}` with 404; port 3000 was free after the stop. `git status --short` is empty: no
+  `.env`, and `node_modules`, `client/dist`, `client/.angular` and `.playwright-mcp` are ignored.
+  `npx playwright test --list` reads the configuration: "No tests found", exit 1.
+- 2026-11-29 phase 4, the fresh clone, in the scratchpad under a hidden folder (`.worktrees/fresh`, the way a
+  worktree of tasks 2 and 3 lives under `.claude/worktrees/`): `npm ci` and `npm run check` are green on Node
+  22.16.0 and npm 10.9.2, and the server started there serves the page on `/` and on `/exercise/equation-1`
+  with 200. That is the check of the `root` decision of phase 2.
+- 2026-11-29 deviation, phase 4: the question about `/phase-review shared` is asked in the pull request and in
+  the report of the session, not before the freeze line: Kfir's word was to run to the gate, push, open the
+  pull request and stop. The pull request is where a finding lands before the merge.

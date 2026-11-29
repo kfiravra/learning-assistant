@@ -345,25 +345,25 @@ Commit: `feat(client): the empty Angular application that shows the health` when
 
 ### Phase 4: the gate and the freeze
 
-- [ ] `npm run check` is green: the type check, the unit tests and the client build.
-- [ ] `npm start`, then: `curl -s localhost:3000/api/health` gives `{"status":"ok","llm":false}`;
+- [x] `npm run check` is green: the type check, the unit tests and the client build.
+- [x] `npm start`, then: `curl -s localhost:3000/api/health` gives `{"status":"ok","llm":false}`;
       `curl -s localhost:3000/` and `curl -s localhost:3000/exercise/equation-1` both give the page (they
       contain `<app-root`); `curl -s localhost:3000/api/nope` gives `{"error":"not_found"}` with 404. Stop
       the server and see that port 3000 is free.
-- [ ] `git status --short` shows no `.env` and nothing of `node_modules`, `client/dist`, `client/.angular`,
+- [x] `git status --short` shows no `.env` and nothing of `node_modules`, `client/dist`, `client/.angular`,
       `.playwright-mcp`, `test-results` or `playwright-report`.
-- [ ] A fresh clone in the scratchpad (`git clone . <scratchpad>/fresh`): `npm ci` and `npm run check` are
+- [x] A fresh clone in the scratchpad (`git clone . <scratchpad>/fresh`): `npm ci` and `npm run check` are
       green there. It proves the lock file on npm 10 before the root files freeze.
-- [ ] `npx playwright test --list` reads the configuration and reports no tests (it exits 1: expected until
+- [x] `npx playwright test --list` reads the configuration and reports no tests (it exits 1: expected until
       task 4).
-- [ ] Ask Kfir whether he wants `/phase-review shared` on the contract before the freeze (the skill is
+- [x] Ask Kfir whether he wants `/phase-review shared` on the contract before the freeze (the skill is
       his to invoke). A finding gets its own commit, `fix(shared): ...`.
-- [ ] `notes.md`: the freeze line with the commit, and the hand-over: for task 2 the signature of
+- [x] `notes.md`: the freeze line with the commit, and the hand-over: for task 2 the signature of
       `createApp`, the test file it takes over and the source of the model default; for task 3 the
       `ApiService`, the proxy and the build folder; for task 4 the command of `webServer`
       (`tsx tests/e2e/server.ts`) and the browser command; for Kfir's README the Node floor (22.12), the
       command `npx playwright install chromium`, Angular 21 and why, and the Vitest range and why.
-- [ ] Tell Kfir: the gate passed, the root files and `shared/api.ts` are frozen, tasks 2 and 3 can start.
+- [x] Tell Kfir: the gate passed, the root files and `shared/api.ts` are frozen, tasks 2 and 3 can start.
 
 Verify: the three lines of the gate, exactly: `npm run check` is green; `npm start` answers `/api/health` and
 serves the page; `git status` shows no `.env`.
