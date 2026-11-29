@@ -22,14 +22,24 @@ export function createFakeLlm() {
   return {
     generateJson,
 
-    /** The next call that has no response yet resolves to a message. */
-    queueMessage(message: string): void {
-      generateJson.mockResolvedValueOnce({ message });
+    /**
+     * The next call that has no response yet resolves to a message: a hint, or feedback on an
+     * answer that code checked. `isOffensive` is read from feedback only.
+     */
+    queueMessage(message: string, { isOffensive = false } = {}): void {
+      generateJson.mockResolvedValueOnce({ isOffensive, message });
     },
 
-    /** The next call resolves to a judged answer: one boolean per criterion and a message. */
-    queueJudgedAnswer(criteriaMet: boolean[], message: string): void {
-      generateJson.mockResolvedValueOnce({ criteriaMet, message });
+    /**
+     * The next call resolves to a judged answer: one boolean per criterion and a message, for an
+     * answer that is an attempt and is not offensive unless the test says otherwise.
+     */
+    queueJudgedAnswer(
+      criteriaMet: boolean[],
+      message: string,
+      { isOffensive = false, isAttempt = true } = {},
+    ): void {
+      generateJson.mockResolvedValueOnce({ isOffensive, isAttempt, criteriaMet, message });
     },
 
     /** The next call resolves to this JSON as it is, for the wrong shapes. */

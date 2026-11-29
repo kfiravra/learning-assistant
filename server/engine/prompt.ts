@@ -13,7 +13,7 @@ const lowestHelpLevelOfFeedback = 1;
 
 /** What the assistant may do at each help level: the table of ARCHITECTURE.md section 9. */
 const allowedAtHelpLevel = new Map([
-  [1, 'ask one guiding question; give no information'],
+  [1, 'ask one guiding question about the next step; do not name the rule or the move'],
   [2, 'name the rule or the missing idea; do not apply it'],
   [3, 'point at the exact next move; do not carry it out'],
 ]);
@@ -56,8 +56,9 @@ export interface ExerciseInSession {
   history: readonly HistoryItem[];
 }
 
-const messageSchema: LlmJsonSchema = {
-  name: 'assistant_message',
+/** A hint carries no answer of the student, so it is a message and nothing more. */
+const hintSchema: LlmJsonSchema = {
+  name: 'hint',
   schema: {
     type: 'object',
     properties: { message: { type: 'string' } },
@@ -66,13 +67,28 @@ const messageSchema: LlmJsonSchema = {
   },
 };
 
-/** `criteriaMet` stands before `message`, so the model judges before it words the feedback. */
+// In the two schemas below the booleans stand before `message`, so the model decides before it
+// words the feedback.
+
+/** Feedback on an answer whose status code decided. */
+const feedbackSchema: LlmJsonSchema = {
+  name: 'feedback_on_answer',
+  schema: {
+    type: 'object',
+    properties: { isOffensive: { type: 'boolean' }, message: { type: 'string' } },
+    required: ['isOffensive', 'message'],
+    additionalProperties: false,
+  },
+};
+
 function judgedAnswerSchema(criteriaCount: number): LlmJsonSchema {
   return {
     name: 'judged_answer',
     schema: {
       type: 'object',
       properties: {
+        isOffensive: { type: 'boolean' },
+        isAttempt: { type: 'boolean' },
         criteriaMet: {
           type: 'array',
           items: { type: 'boolean' },
@@ -81,11 +97,23 @@ function judgedAnswerSchema(criteriaCount: number): LlmJsonSchema {
         },
         message: { type: 'string' },
       },
-      required: ['criteriaMet', 'message'],
+      required: ['isOffensive', 'isAttempt', 'criteriaMet', 'message'],
       additionalProperties: false,
     },
   };
 }
+
+// What the two booleans mean. Code acts on them: the LLM only reads the text.
+const lineAboutOffensiveText =
+  'In `isOffensive` return true when the newest answer is abusive or obscene, aimed at you or at a person. ' +
+  'A mild word inside a real answer is not: "my cat is an idiot" is an answer.';
+const lineAboutAttempt =
+  'In `isAttempt` return true when the newest answer is an attempt at this exercise, even a poor one. ' +
+  'A request to you, a question, or text about something else is not an attempt.';
+
+/** The two parts of feedback on an answer: the rule of `tutor-rules.md`, said again where the feedback is asked for. */
+const twoPartsOfFeedback =
+  'first one short sentence about the answer itself, then one question or hint at the help level';
 
 /**
  * A student who types a marker must not be able to close the marked text early. A marker with
@@ -153,6 +181,16 @@ function listCriteria(criteria: string[]): string {
 }
 
 /**
+ * Everything that the student wrote for the exercise: every answer that was not left out, oldest
+ * first. Read from the whole history of the session, not only from the items the prompt carries.
+ */
+function answersOfTheText(history: readonly HistoryItem[]): string[] {
+  return history.flatMap((historyItem) =>
+    historyItem.kind === 'answer' && historyItem.leftOut === undefined ? [historyItem.answer] : [],
+  );
+}
+
+/**
  * Where the student stands: their last answer that the system marked as right so far. Code reads it
  * from the whole history of the session, because the prompt carries only the last items of it.
  */
@@ -204,27 +242,43 @@ export function buildFeedbackRequest(
     messages: buildMessages(exerciseInSession, [
       `The student answered: ${betweenMarkers(answer)}`,
       `Status from the system: ${statusForLlm[status]}.`,
+      lineAboutOffensiveText,
       describeHelpLevel(Math.max(helpLevel, lowestHelpLevelOfFeedback)),
-      'Write the feedback for the student in `message`.',
+      `Write the feedback for the student in \`message\`: ${twoPartsOfFeedback}.`,
     ]),
-    jsonSchema: messageSchema,
+    jsonSchema: feedbackSchema,
   };
 }
 
-/** An answer that only the LLM can check: it judges every criterion and words the feedback. */
+/**
+ * An answer that only the LLM can check. The LLM judges everything the student wrote for the
+ * exercise as one text, so three sentences sent in three answers are three sentences.
+ */
 export function buildJudgingRequest(
   exerciseInSession: ExerciseInSession,
   answer: string,
   helpLevel: number,
 ): LlmRequest {
-  const criteria = exerciseInSession.exercise.criteria ?? [];
+  const { exercise, history } = exerciseInSession;
+  const criteria = exercise.criteria ?? [];
+  const answers = [...answersOfTheText(history), answer];
   return {
     messages: buildMessages(exerciseInSession, [
-      `The student answered: ${betweenMarkers(answer)}`,
-      'Judge the answer against each criterion. The criteria are for you only: never quote them and never say what they ask for.',
+      'Everything that the student wrote for this exercise, oldest first. Judge these answers together, as one text:',
+      ...answers.map(
+        (answerOfText, position) => `${position + 1}. ${betweenMarkers(answerOfText)}`,
+      ),
+      `The newest answer is number ${answers.length}.`,
+      lineAboutOffensiveText,
+      lineAboutAttempt,
+      exercise.criteriaMayBeNamed === true
+        ? 'Judge the text against each criterion. The criteria of this exercise are no secret: when one is not met, tell the student plainly what is still missing, one thing per message.'
+        : 'Judge the text against each criterion. The criteria are for you only: never quote them and never say what they ask for.',
       listCriteria(criteria),
-      'In `criteriaMet` return one boolean per criterion, in the same order: true when the answer meets it.',
-      'Then write the feedback for the student in `message`. When every criterion is met the exercise is solved: say what works in the answer. Otherwise keep to the help level.',
+      'In `criteriaMet` return one boolean per criterion, in the same order: true when the text as a whole meets it.',
+      'Then write the feedback for the student in `message`. It depends on your own judgement:',
+      '- When every boolean of `criteriaMet` is true, the exercise is solved and the student cannot answer any more: say what works in the text, and name one small mistake to fix if there is one. No question and no hint.',
+      `- Otherwise: ${twoPartsOfFeedback}, both about the newest answer.`,
       describeHelpLevel(Math.max(helpLevel, lowestHelpLevelOfFeedback)),
     ]),
     jsonSchema: judgedAnswerSchema(criteria.length),
@@ -236,12 +290,15 @@ export function buildHintRequest(
   exerciseInSession: ExerciseInSession,
   helpLevel: number,
 ): LlmRequest {
-  const criteria = exerciseInSession.exercise.criteria ?? [];
+  const { exercise } = exerciseInSession;
+  const criteria = exercise.criteria ?? [];
   const linesAboutCriteria =
     criteria.length === 0
       ? []
       : [
-          'What a full answer needs. This list is for you only: never quote it and never say what it asks for.',
+          exercise.criteriaMayBeNamed === true
+            ? 'What a full answer needs. You may tell the student plainly which of these is still missing, one thing per message.'
+            : 'What a full answer needs. This list is for you only: never quote it and never say what it asks for.',
           listCriteria(criteria),
         ];
   return {
@@ -251,7 +308,7 @@ export function buildHintRequest(
       describeHelpLevel(helpLevel),
       'Write the hint for the student in `message`.',
     ]),
-    jsonSchema: messageSchema,
+    jsonSchema: hintSchema,
   };
 }
 

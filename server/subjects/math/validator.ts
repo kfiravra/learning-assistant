@@ -8,32 +8,60 @@ function isSameNumber(first: number, second: number): boolean {
   return Math.abs(first - second) < tolerance;
 }
 
-type Token = { kind: 'number'; value: number } | { kind: 'x' } | { kind: 'sign'; factor: 1 | -1 };
+type Token =
+  | { kind: 'number'; value: number }
+  | { kind: 'x' }
+  | { kind: 'sign'; factor: 1 | -1 }
+  | { kind: 'times' }
+  | { kind: 'dividedBy' }
+  | { kind: 'open' }
+  | { kind: 'close' };
 
-/** One side of an equation, read as `xCoefficient * x + constant`. */
+/**
+ * One side of an equation, or a part of it, read as `xCoefficient * x + constant`. The small
+ * language of section 7 stays linear in x, so these two numbers are all that a side is worth.
+ */
 interface Side {
   xCoefficient: number;
   constant: number;
-  termCount: number;
-  hasX: boolean;
-  /** The whole side is `x`: no number next to it, no minus before it. */
+  /** Nothing but `x`, with or without brackets around it: no number, no sign, no operation. */
   isXAlone: boolean;
+  /** Nothing but one number, with or without a sign or brackets: no x and no operation. */
+  isNumberAlone: boolean;
 }
 
-// The last group takes any other character that is not a space (a bracket, `/`, a comma, another
-// letter), so nothing outside the small language is skipped silently.
-const tokenPattern = /(\d+(?:\.\d+)?)|(x)|([+-])|(\S)/gi;
+// The minus sign − (U+2212) is read as a hyphen. The last group takes any other character that is
+// not a space (a comma, a backslash, another letter), so nothing outside the small language is
+// skipped silently.
+const tokenPattern = /(\d+(?:\.\d+)?)|(x)|([+\-−])|([*×·])|([/÷:])|(\()|(\))|(\S)/gi;
 
 /** null when the text has a character outside the small language of section 7. */
 function readTokens(text: string): Token[] | null {
   const tokens: Token[] = [];
-  for (const [, numberText, xText, signText] of text.matchAll(tokenPattern)) {
+  for (const [
+    ,
+    numberText,
+    xText,
+    signText,
+    timesText,
+    dividedByText,
+    open,
+    close,
+  ] of text.matchAll(tokenPattern)) {
     if (numberText !== undefined) {
       tokens.push({ kind: 'number', value: Number(numberText) });
     } else if (xText !== undefined) {
       tokens.push({ kind: 'x' });
     } else if (signText !== undefined) {
-      tokens.push({ kind: 'sign', factor: signText === '-' ? -1 : 1 });
+      tokens.push({ kind: 'sign', factor: signText === '+' ? 1 : -1 });
+    } else if (timesText !== undefined) {
+      tokens.push({ kind: 'times' });
+    } else if (dividedByText !== undefined) {
+      tokens.push({ kind: 'dividedBy' });
+    } else if (open !== undefined) {
+      tokens.push({ kind: 'open' });
+    } else if (close !== undefined) {
+      tokens.push({ kind: 'close' });
     } else {
       return null;
     }
@@ -41,44 +69,170 @@ function readTokens(text: string): Token[] | null {
   return tokens;
 }
 
-/** A side is a sum of terms: a number, `x`, or a number next to `x`. null when it cannot be read. */
-function readSide(text: string): Side | null {
+/** A sum or a difference; the result of an operation is never `x` alone or a number alone. */
+function add(first: Side, second: Side, factor: 1 | -1): Side {
+  return {
+    xCoefficient: first.xCoefficient + factor * second.xCoefficient,
+    constant: first.constant + factor * second.constant,
+    isXAlone: false,
+    isNumberAlone: false,
+  };
+}
+
+/** null when both parts hold x: the product is not linear. */
+function multiply(first: Side, second: Side): Side | null {
+  if (!isSameNumber(first.xCoefficient, 0) && !isSameNumber(second.xCoefficient, 0)) {
+    return null;
+  }
+  return {
+    xCoefficient: first.xCoefficient * second.constant + second.xCoefficient * first.constant,
+    constant: first.constant * second.constant,
+    isXAlone: false,
+    isNumberAlone: false,
+  };
+}
+
+/** null when the divisor holds x (not linear) or is zero. */
+function divide(first: Side, divisor: Side): Side | null {
+  if (!isSameNumber(divisor.xCoefficient, 0) || isSameNumber(divisor.constant, 0)) {
+    return null;
+  }
+  return {
+    xCoefficient: first.xCoefficient / divisor.constant,
+    constant: first.constant / divisor.constant,
+    isXAlone: false,
+    isNumberAlone: false,
+  };
+}
+
+/**
+ * Reads the tokens of one side from left to right. Every `read` function returns null when the
+ * tokens at its place are not what the small language allows there.
+ *
+ *   sum     = [sign] product { sign product }
+ *   product = factor { times factor | dividedBy factor | factor that starts with x or a bracket }
+ *   factor  = number | x | "(" sum ")"
+ *
+ * A sign opens a side or a bracket and stands between two products, nowhere else: `2 + - 3` is
+ * not read. A number next to `x` or to a bracket is a product: `3x`, `2(x + 1)`.
+ */
+function createSideReader(tokens: Token[]) {
+  let position = 0;
+
+  function readFactor(): Side | null {
+    const token = tokens.at(position);
+    if (token === undefined) {
+      return null;
+    }
+    position += 1;
+    switch (token.kind) {
+      case 'number':
+        return { xCoefficient: 0, constant: token.value, isXAlone: false, isNumberAlone: true };
+      case 'x':
+        return { xCoefficient: 1, constant: 0, isXAlone: true, isNumberAlone: false };
+      case 'open': {
+        const inside = readSum();
+        if (inside === null || tokens.at(position)?.kind !== 'close') {
+          return null;
+        }
+        position += 1;
+        return inside;
+      }
+      case 'sign':
+      case 'times':
+      case 'dividedBy':
+      case 'close':
+        return null;
+      default: {
+        const unknownToken: never = token;
+        return unknownToken;
+      }
+    }
+  }
+
+  function readProduct(): Side | null {
+    let product = readFactor();
+    while (product !== null) {
+      const next = tokens.at(position);
+      if (next?.kind === 'times' || next?.kind === 'dividedBy') {
+        position += 1;
+        const factor = readFactor();
+        if (factor === null) {
+          return null;
+        }
+        product = next.kind === 'times' ? multiply(product, factor) : divide(product, factor);
+      } else if (next?.kind === 'x' || next?.kind === 'open') {
+        const factor = readFactor();
+        if (factor === null) {
+          return null;
+        }
+        product = multiply(product, factor);
+      } else {
+        break;
+      }
+    }
+    return product;
+  }
+
+  function readSum(): Side | null {
+    const openingSign = tokens.at(position);
+    let sum: Side | null;
+    if (openingSign?.kind === 'sign') {
+      position += 1;
+      const first = readProduct();
+      if (first === null) {
+        return null;
+      }
+      // A number with its sign is still a number alone; `-x` is no longer `x` alone.
+      sum =
+        openingSign.factor === 1
+          ? first
+          : {
+              xCoefficient: -first.xCoefficient,
+              constant: -first.constant,
+              isXAlone: false,
+              isNumberAlone: first.isNumberAlone,
+            };
+    } else {
+      sum = readProduct();
+    }
+    while (sum !== null) {
+      const sign = tokens.at(position);
+      if (sign?.kind !== 'sign') {
+        break;
+      }
+      position += 1;
+      const product = readProduct();
+      if (product === null) {
+        return null;
+      }
+      sum = add(sum, product, sign.factor);
+    }
+    return sum;
+  }
+
+  return {
+    /** The whole side, or null when it cannot be read or tokens are left over. */
+    readWholeSide(): Side | null {
+      const side = readSum();
+      return side !== null && position === tokens.length ? side : null;
+    },
+  };
+}
+
+/** A side with x anywhere in it, also when its x terms cancel out. */
+interface SideOfAnswer extends Side {
+  hasX: boolean;
+}
+
+/** null when the side is empty or cannot be read. */
+function readSide(text: string): SideOfAnswer | null {
   const tokens = readTokens(text);
   if (tokens === null || tokens.length === 0) {
     return null;
   }
-  const side: Side = { xCoefficient: 0, constant: 0, termCount: 0, hasX: false, isXAlone: false };
-  let position = 0;
-  while (position < tokens.length) {
-    let factor = 1;
-    const first = tokens[position];
-    if (first.kind === 'sign') {
-      factor = first.factor;
-      position += 1;
-    } else if (side.termCount > 0) {
-      // Only the first term of a side may come without a sign.
-      return null;
-    }
-    const term = tokens.at(position);
-    if (term === undefined || term.kind === 'sign') {
-      return null;
-    }
-    position += 1;
-    if (term.kind === 'x') {
-      side.xCoefficient += factor;
-      side.hasX = true;
-      side.isXAlone = factor === 1;
-    } else if (tokens.at(position)?.kind === 'x') {
-      side.xCoefficient += factor * term.value;
-      side.hasX = true;
-      position += 1;
-    } else {
-      side.constant += factor * term.value;
-    }
-    side.termCount += 1;
-  }
-  side.isXAlone = side.isXAlone && side.termCount === 1;
-  return side;
+  const side = createSideReader(tokens).readWholeSide();
+  return side === null ? null : { ...side, hasX: tokens.some((token) => token.kind === 'x') };
 }
 
 /** The solution is computed at every use and never stored. */
@@ -98,10 +252,6 @@ function solutionOf(exercise: Exercise): number {
   return (right.constant - left.constant) / xCoefficient;
 }
 
-function isNumberAlone(side: Side): boolean {
-  return side.termCount === 1 && !side.hasX;
-}
-
 function checkEquationWithX(left: Side, right: Side, solution: number): AnswerStatus {
   const xCoefficient = left.xCoefficient - right.xCoefficient;
   if (isSameNumber(xCoefficient, 0)) {
@@ -112,8 +262,9 @@ function checkEquationWithX(left: Side, right: Side, solution: number): AnswerSt
   if (!isSameNumber(solutionOfAnswer, solution)) {
     return 'incorrect';
   }
+  // Only a number alone states the solution: `x = 5` does, `x = 15 / 3` is a step on the way.
   const statesTheSolution =
-    (left.isXAlone && isNumberAlone(right)) || (right.isXAlone && isNumberAlone(left));
+    (left.isXAlone && right.isNumberAlone) || (right.isXAlone && left.isNumberAlone);
   return statesTheSolution ? 'correct' : 'partial';
 }
 
@@ -121,20 +272,26 @@ function checkEquationWithoutX(left: Side, right: Side, solution: number): Answe
   if (!isSameNumber(left.constant, right.constant)) {
     return 'incorrect';
   }
-  if (!isSameNumber(left.constant, solution)) {
-    // True, and not the solution: a step that code cannot follow is not a wrong one.
+  if (left.isNumberAlone && right.isNumberAlone && !isSameNumber(left.constant, solution)) {
+    // `15 = 15` is true and is no calculation: there is no step to call right.
     return 'unclear';
   }
-  return isNumberAlone(left) || isNumberAlone(right) ? 'correct' : 'partial';
+  if (!isSameNumber(left.constant, solution)) {
+    // A true calculation is a correct step. Code can tell that it is true, not that it is useful.
+    return 'partial';
+  }
+  return left.isNumberAlone || right.isNumberAlone ? 'correct' : 'partial';
 }
 
-function checkWithoutEqualsSign(side: Side, solution: number): AnswerStatus {
+function checkWithoutEqualsSign(side: SideOfAnswer, solution: number): AnswerStatus {
   if (side.hasX) {
     return 'unclear';
   }
-  if (isNumberAlone(side)) {
+  if (side.isNumberAlone) {
     return isSameNumber(side.constant, solution) ? 'correct' : 'incorrect';
   }
+  // A calculation with no result: when its value is the solution it is a step, and when it is
+  // not, nothing says whether it is a step or a mistake.
   return isSameNumber(side.constant, solution) ? 'partial' : 'unclear';
 }
 

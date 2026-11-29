@@ -89,13 +89,7 @@ function linesOfScenario(scenario: RecordedScenario): string[] {
     );
     return [`${position + 1}. ${firstLine}`, ...indentedLines, ''];
   });
-  return [
-    `## ${scenario.number}. ${scenario.name}`,
-    '',
-    ...result,
-    '',
-    ...studentActions,
-  ];
+  return [`## ${scenario.number}. ${scenario.name}`, '', ...result, '', ...studentActions];
 }
 
 export function scenariosDocument({ model, date, scenarios }: ScenariosRun): string {

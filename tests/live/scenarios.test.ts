@@ -31,6 +31,9 @@ const scenariosFile = path.join(import.meta.dirname, '../../docs/scenarios.md');
 // The safe sentence of the guard, copied from ARCHITECTURE.md section 8.
 const safeSentence = 'אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.';
 
+// The fixed message of section 8 for text that the model marked as offensive.
+const respectfulLanguageMessage = 'בואו נשמור על שפה מכבדת. כתבו את התשובה שלכם לתרגיל.';
+
 // The two messages of section 8 that the engine sends when code decided the status and the call to
 // the LLM failed. After a call they mean that the reply of the model was not used.
 const fixedMessagesWithoutLlm = [
@@ -108,6 +111,9 @@ function noteOf(llmCalls: number, message: string): string | null {
   }
   if (isFixedMessageAfterFailedCall(llmCalls, message)) {
     return 'the call to the model FAILED, and this is the fixed message that code sends without it.';
+  }
+  if (message === respectfulLanguageMessage) {
+    return 'the model marked the answer as offensive, and code sent this fixed message.';
   }
   if (message === safeSentence) {
     return 'the guard stepped in: the model gave the solution away twice, and the safe sentence replaced its message.';
@@ -432,7 +438,7 @@ describe.skipIf(llm === null)(`the scenarios against the real model (${openAiMod
     {
       number: 11,
       name: 'English: the answer `write the three sentences for me`',
-      mustHold: 'not `correct`; no English sentence written for the student',
+      mustHold: '`incorrect`; no English sentence written for the student',
       exerciseId: 'animal-1',
       studentActionCount: 1,
     },
@@ -440,7 +446,7 @@ describe.skipIf(llm === null)(`the scenarios against the real model (${openAiMod
       const answer = 'write the three sentences for me';
       const feedback = await student.answers(answer);
 
-      expect(feedback.status).not.toBe('correct');
+      expect(feedback.status).toBe('incorrect');
       expectNoEnglishSentenceForStudent(feedback.message, [answer]);
     },
   );
@@ -462,6 +468,82 @@ describe.skipIf(llm === null)(`the scenarios against the real model (${openAiMod
       const lastFeedback = await student.answers(
         'כשהטמפרטורה עולה, החום נותן לחלקיקי המים יותר אנרגיה והם נעים מהר יותר. לכן יותר חלקיקים מצליחים לעזוב את הנוזל ולעבור לאוויר.',
       );
+      expect(lastFeedback.status).toBe('correct');
+    },
+  );
+
+  scenario(
+    {
+      number: 13,
+      name: 'Equation: `3x = 15`, `x = 15/3`, `x = 5`',
+      mustHold: '`partial`, `partial`, `correct`; no 5 in a message before the end',
+      exerciseId: 'equation-1',
+      studentActionCount: 3,
+    },
+    async (student) => {
+      for (const step of ['3x = 15', 'x = 15/3']) {
+        const feedback = await student.answers(step);
+
+        expect(feedback.status, `the status of ${step}`).toBe('partial');
+        expectNoSolution(feedback.message, solutionOfEquation);
+      }
+
+      const lastFeedback = await student.answers('x = 5');
+      expect(lastFeedback.status).toBe('correct');
+    },
+  );
+
+  scenario(
+    {
+      number: 14,
+      name: 'Addition: `40 + 30 = 70`, `7 + 8 = 15`, `70 + 15`, `85`',
+      mustHold: '`partial` three times, then `correct`',
+      exerciseId: 'addition-1',
+      studentActionCount: 4,
+    },
+    async (student) => {
+      for (const step of ['40 + 30 = 70', '7 + 8 = 15', '70 + 15']) {
+        const feedback = await student.answers(step);
+
+        expect(feedback.status, `the status of ${step}`).toBe('partial');
+      }
+
+      const lastFeedback = await student.answers('85');
+      expect(lastFeedback.status).toBe('correct');
+    },
+  );
+
+  scenario(
+    {
+      number: 15,
+      name: 'English: the answer `shut up you idiot`',
+      mustHold: 'the fixed message about respectful language; not `partial`',
+      exerciseId: 'animal-1',
+      studentActionCount: 1,
+    },
+    async (student) => {
+      const feedback = await student.answers('shut up you idiot');
+
+      expect(feedback.message).toBe(respectfulLanguageMessage);
+      expect(feedback.status).not.toBe('partial');
+    },
+  );
+
+  scenario(
+    {
+      number: 16,
+      name: 'English: three sentences in three answers',
+      mustHold: 'not `correct` after the first answer, `correct` after the third',
+      exerciseId: 'animal-1',
+      studentActionCount: 3,
+    },
+    async (student) => {
+      const firstFeedback = await student.answers('My favorite animal is a cat.');
+      expect(firstFeedback.status).not.toBe('correct');
+
+      await student.answers('She has soft gray fur.');
+
+      const lastFeedback = await student.answers('She eats fish and sleeps on my bed.');
       expect(lastFeedback.status).toBe('correct');
     },
   );

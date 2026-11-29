@@ -135,7 +135,7 @@ describe('feedback from the LLM on an answer that code checked', () => {
     await exercise.answer('4');
 
     expect(llm.textOfCall(1)).toContain(
-      'Help level: 1. At this level you may: ask one guiding question; give no information.',
+      'Help level: 1. At this level you may: ask one guiding question about the next step; do not name the rule or the move.',
     );
   });
 
@@ -343,7 +343,7 @@ describe('a help click', () => {
     });
     expect(llm.textOfCall(1)).toContain('The student clicked the help button.');
     expect(llm.textOfCall(1)).toContain(
-      'Help level: 1. At this level you may: ask one guiding question; give no information.',
+      'Help level: 1. At this level you may: ask one guiding question about the next step; do not name the rule or the move.',
     );
 
     llm.queueMessage('רמז שני');

@@ -6,10 +6,15 @@ import type { Llm, LlmJsonSchema } from '../../server/engine/llm';
  */
 export const knownMessage = 'מה הצעד הבא שלכם?';
 
-/** How many criteria a schema asks to judge; null when it asks for a message only. */
-function criteriaCountOf(jsonSchema: LlmJsonSchema): number | null {
+/** The fields that a schema asks for; an empty object when it names none. */
+function propertiesOf(jsonSchema: LlmJsonSchema): object {
   const { properties } = jsonSchema.schema;
-  if (typeof properties !== 'object' || properties === null || !('criteriaMet' in properties)) {
+  return typeof properties === 'object' && properties !== null ? properties : {};
+}
+
+/** How many criteria a schema asks to judge; null when it asks for none. */
+function criteriaCountOf(properties: object): number | null {
+  if (!('criteriaMet' in properties)) {
     return null;
   }
   const { criteriaMet } = properties;
@@ -27,19 +32,27 @@ function criteriaCountOf(jsonSchema: LlmJsonSchema): number | null {
 /**
  * An object that implements the interface of `llm.ts`, for the E2E tests only: the product code
  * has no fake path. It answers from the request alone and keeps no count, so tests that run side
- * by side on one server never change each other's replies.
+ * by side on one server never change each other's replies. Like a real model under a strict
+ * schema, it returns exactly the fields that the schema asks for.
  */
 export const fakeLlm: Llm = {
   async generateJson(_messages, jsonSchema) {
-    const criteriaCount = criteriaCountOf(jsonSchema);
-    if (criteriaCount === null) {
-      return { message: knownMessage };
-    }
-    // The first criterion met and the others not: an answer that the LLM judges stays `partial`.
-    const criteriaMet = Array.from(
-      { length: criteriaCount },
-      (_criterion, position) => position === 0,
-    );
-    return { criteriaMet, message: knownMessage };
+    const properties = propertiesOf(jsonSchema);
+    const criteriaCount = criteriaCountOf(properties);
+    return {
+      // Every answer is a polite attempt at the exercise.
+      ...('isOffensive' in properties ? { isOffensive: false } : {}),
+      ...('isAttempt' in properties ? { isAttempt: true } : {}),
+      // The first criterion met and the others not: an answer that the LLM judges stays `partial`.
+      ...(criteriaCount === null
+        ? {}
+        : {
+            criteriaMet: Array.from(
+              { length: criteriaCount },
+              (_criterion, position) => position === 0,
+            ),
+          }),
+      message: knownMessage,
+    };
   },
 };

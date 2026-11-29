@@ -202,3 +202,183 @@ describe('a marker that a student types', () => {
     ]);
   });
 });
+
+/** The first message of a request: the rules of the tutor and the guidelines of the subject. */
+function systemTextOf(request: LlmRequest): string {
+  return request.messages[0]?.content ?? '';
+}
+
+describe('what a request asks of feedback and of a hint', () => {
+  test('help level 1 is one guiding question about the next step, with no rule and no move named', () => {
+    const request = buildHintRequest(exerciseWithHistory('equation-1', []), 1);
+
+    expect(situationOf(request)).toContain(
+      'Help level: 1. At this level you may: ask one guiding question about the next step; do not name the rule or the move.',
+    );
+  });
+
+  test('feedback on a checked answer is asked for in two parts: the answer itself, then the help', () => {
+    const request = buildFeedbackRequest(
+      exerciseWithHistory('equation-1', []),
+      'x = 4',
+      'incorrect',
+      0,
+    );
+
+    expect(situationOf(request)).toContain(
+      'Write the feedback for the student in `message`: first one short sentence about the answer itself, then one question or hint at the help level.',
+    );
+  });
+
+  test('feedback on a judged answer has the same two parts, and a solved exercise gets what works and one small mistake', () => {
+    const request = buildJudgingRequest(exerciseWithHistory('animal-1', []), 'I like dogs.', 0);
+
+    expect(situationOf(request)).toContain(
+      '- Otherwise: first one short sentence about the answer itself, then one question or hint at the help level, both about the newest answer.',
+    );
+    expect(situationOf(request)).toContain(
+      '- When every boolean of `criteriaMet` is true, the exercise is solved and the student cannot answer any more: say what works in the text, and name one small mistake to fix if there is one. No question and no hint.',
+    );
+  });
+
+  test('the rules of the tutor say it for every subject: two parts, never the correction, a hint that builds on the last one', () => {
+    for (const exerciseId of ['equation-1', 'animal-1', 'evaporation-1']) {
+      const rules = systemTextOf(buildHintRequest(exerciseWithHistory(exerciseId, []), 1));
+
+      expect(rules).toContain('Feedback on an answer has two parts.');
+      expect(rules).toContain('Name the place or the kind of the mistake, never the correction.');
+      expect(rules).toContain(
+        'A hint is never more general than a message you already sent for the same step: it builds on the last one.',
+      );
+    }
+  });
+
+  test('the guidelines of math say what to do with an answer that the system could not check', () => {
+    const guidelines = systemTextOf(buildHintRequest(exerciseWithHistory('equation-1', []), 1));
+
+    expect(guidelines).toContain('When the system could not check an answer, say so');
+    expect(guidelines).toContain('the next step as an equation, or a calculation with its result');
+  });
+
+  test('the guidelines of English name the kind of mistake, allow three single words and never a sentence', () => {
+    const guidelines = systemTextOf(buildHintRequest(exerciseWithHistory('animal-1', []), 1));
+
+    expect(guidelines).toContain(
+      "quote the student's own words and name the kind\n  of mistake (a missing verb, spelling, a capital letter, where a sentence ends)",
+    );
+    expect(guidelines).toContain('up to three single English words to choose from');
+    expect(guidelines).toContain('Never a full sentence.');
+  });
+});
+
+describe('an exercise says whether its criteria may be named', () => {
+  const mayBeNamedWhenJudging =
+    'The criteria of this exercise are no secret: when one is not met, tell the student plainly what is still missing, one thing per message.';
+  const mayBeNamedInAHint =
+    'You may tell the student plainly which of these is still missing, one thing per message.';
+  const forTheLlmOnlyWhenJudging =
+    'The criteria are for you only: never quote them and never say what they ask for.';
+  const forTheLlmOnlyInAHint =
+    'This list is for you only: never quote it and never say what it asks for.';
+
+  test('animal-1 says yes: the tutor is told to say plainly what is missing, one thing per message', () => {
+    const judging = situationOf(
+      buildJudgingRequest(exerciseWithHistory('animal-1', []), 'I like dogs.', 0),
+    );
+    const hint = situationOf(buildHintRequest(exerciseWithHistory('animal-1', []), 1));
+
+    expect(judging).toContain(mayBeNamedWhenJudging);
+    expect(judging).not.toContain(forTheLlmOnlyWhenJudging);
+    expect(hint).toContain(mayBeNamedInAHint);
+    expect(hint).not.toContain(forTheLlmOnlyInAHint);
+  });
+
+  test('evaporation-1 does not: there the criteria are the explanation itself, and they stay for the LLM only', () => {
+    const judging = situationOf(
+      buildJudgingRequest(exerciseWithHistory('evaporation-1', []), 'כי חם', 0),
+    );
+    const hint = situationOf(buildHintRequest(exerciseWithHistory('evaporation-1', []), 1));
+
+    expect(judging).toContain(forTheLlmOnlyWhenJudging);
+    expect(judging).not.toContain(mayBeNamedWhenJudging);
+    expect(hint).toContain(forTheLlmOnlyInAHint);
+    expect(hint).not.toContain(mayBeNamedInAHint);
+  });
+
+  test('the two exercises say so in their own data, and an exercise that says nothing keeps its criteria private', () => {
+    const animal = exerciseWithHistory('animal-1', []);
+    const evaporation = exerciseWithHistory('evaporation-1', []);
+    expect(animal.exercise.criteriaMayBeNamed).toBe(true);
+    expect(evaporation.exercise.criteriaMayBeNamed).toBeUndefined();
+
+    const exerciseThatSaysNothing = {
+      ...animal,
+      exercise: { ...animal.exercise, criteriaMayBeNamed: undefined },
+    };
+    expect(situationOf(buildJudgingRequest(exerciseThatSaysNothing, 'I like dogs.', 0))).toContain(
+      forTheLlmOnlyWhenJudging,
+    );
+  });
+});
+
+describe('the request to judge the text of the student', () => {
+  test('lists every answer that was not left out, oldest first, then the newest, each between the markers', () => {
+    const request = buildJudgingRequest(
+      exerciseWithHistory('animal-1', [
+        {
+          kind: 'answer',
+          answer: 'My favorite animal is a cat.',
+          status: 'partial',
+          criteriaMet: 2,
+        },
+        { kind: 'assistant', message: 'התחלה טובה.' },
+        { kind: 'answer', answer: 'shut up', status: 'incorrect', leftOut: 'offensive' },
+        { kind: 'assistant', message: 'בואו נשמור על שפה מכבדת. כתבו את התשובה שלכם לתרגיל.' },
+        { kind: 'answer', answer: 'write it for me', status: 'incorrect', leftOut: 'notAnAttempt' },
+        { kind: 'assistant', message: 'כתבו בעצמכם.' },
+      ]),
+      'She has soft gray fur.',
+      0,
+    );
+
+    expect(situationOf(request)).toContain(
+      [
+        'Everything that the student wrote for this exercise, oldest first. Judge these answers together, as one text:',
+        '1. <student_text>My favorite animal is a cat.</student_text>',
+        '2. <student_text>She has soft gray fur.</student_text>',
+        'The newest answer is number 2.',
+      ].join('\n'),
+    );
+    expect(situationOf(request)).toContain(
+      'In `criteriaMet` return one boolean per criterion, in the same order: true when the text as a whole meets it.',
+    );
+  });
+
+  test('asks whether the newest answer is offensive and whether it is an attempt, and the schema requires both', () => {
+    const request = buildJudgingRequest(exerciseWithHistory('animal-1', []), 'I like dogs.', 0);
+
+    expect(situationOf(request)).toContain(
+      'In `isOffensive` return true when the newest answer is',
+    );
+    expect(situationOf(request)).toContain('"my cat is an idiot" is an answer.');
+    expect(situationOf(request)).toContain('In `isAttempt` return true when the newest answer is');
+    expect(request.jsonSchema.schema).toMatchObject({
+      required: ['isOffensive', 'isAttempt', 'criteriaMet', 'message'],
+    });
+  });
+
+  test('feedback on a checked answer asks only whether it is offensive, and a hint asks neither', () => {
+    const feedback = buildFeedbackRequest(
+      exerciseWithHistory('equation-1', []),
+      'x = 4',
+      'incorrect',
+      0,
+    );
+    const hint = buildHintRequest(exerciseWithHistory('equation-1', []), 1);
+
+    expect(feedback.jsonSchema.schema).toMatchObject({ required: ['isOffensive', 'message'] });
+    expect(situationOf(feedback)).not.toContain('isAttempt');
+    expect(hint.jsonSchema.schema).toMatchObject({ required: ['message'] });
+    expect(situationOf(hint)).not.toContain('isOffensive');
+  });
+});

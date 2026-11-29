@@ -18,6 +18,7 @@ export const fixedMessages = {
   unclearWithoutLlm:
     'לא הצלחתי לבדוק את התשובה הזאת. כתבו את התשובה הסופית, או את הצעד הבא כמשוואה.',
   safeSentence: 'אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.',
+  respectfulLanguage: 'בואו נשמור על שפה מכבדת. כתבו את התשובה שלכם לתרגיל.',
 };
 
 /** The two outcomes that are no assistant response and no mistake: the route gives each its http status. */
@@ -61,19 +62,44 @@ function readMessage(json: unknown): string | null {
   return typeof message === 'string' && message.trim() !== '' ? message : null;
 }
 
-/** What the LLM returns when it judges an answer: one boolean per criterion, in their order. */
-interface JudgedAnswer {
-  criteriaMet: boolean[];
+/** What the LLM returns for feedback on an answer whose status code decided. */
+interface Feedback {
+  /** The answer is abusive or obscene: code sends a fixed message in place of the feedback. */
+  isOffensive: boolean;
   message: string;
 }
 
-/** null when the message is missing or the booleans are not exactly one per criterion. */
-function readJudgedAnswer(json: unknown, criteriaCount: number): JudgedAnswer | null {
+/** null when the message is missing or `isOffensive` is no boolean. */
+function readFeedback(json: unknown): Feedback | null {
   const message = readMessage(json);
   if (
     message === null ||
     typeof json !== 'object' ||
     json === null ||
+    !('isOffensive' in json) ||
+    typeof json.isOffensive !== 'boolean'
+  ) {
+    return null;
+  }
+  return { isOffensive: json.isOffensive, message };
+}
+
+/** What the LLM returns when it judges the text of the student: one boolean per criterion, in their order. */
+interface JudgedAnswer extends Feedback {
+  /** The newest answer is an attempt at the exercise, not a request, a question or other text. */
+  isAttempt: boolean;
+  criteriaMet: boolean[];
+}
+
+/** null when a field is missing or the booleans of the criteria are not exactly one per criterion. */
+function readJudgedAnswer(json: unknown, criteriaCount: number): JudgedAnswer | null {
+  const feedback = readFeedback(json);
+  if (
+    feedback === null ||
+    typeof json !== 'object' ||
+    json === null ||
+    !('isAttempt' in json) ||
+    typeof json.isAttempt !== 'boolean' ||
     !('criteriaMet' in json) ||
     !Array.isArray(json.criteriaMet)
   ) {
@@ -82,7 +108,7 @@ function readJudgedAnswer(json: unknown, criteriaCount: number): JudgedAnswer | 
   const values: unknown[] = json.criteriaMet;
   const criteriaMet = values.filter((value) => typeof value === 'boolean');
   return values.length === criteriaCount && criteriaMet.length === criteriaCount
-    ? { criteriaMet, message }
+    ? { ...feedback, isAttempt: json.isAttempt, criteriaMet }
     : null;
 }
 
@@ -204,15 +230,27 @@ async function handleCheckedAnswer(
     case 'incorrect':
     case 'unclear': {
       const request = buildFeedbackRequest(inSession(context), answer, status, session.helpLevel);
-      const feedback = await askLlm(llm, request, readMessage);
+      const feedback = await askLlm(llm, request, readFeedback);
+      if (feedback?.isOffensive === true) {
+        // The status stays the one that code decided; the text gets one fixed message and no help.
+        return recordAnswerAndRespond(
+          session,
+          { answer, status, leftOut: 'offensive' },
+          false,
+          fixedMessages.respectfulLanguage,
+        );
+      }
       // Code already decided the status, so without the LLM the student still gets it.
       const message =
         feedback === null
           ? status === 'incorrect'
             ? fixedMessages.incorrectWithoutLlm
             : fixedMessages.unclearWithoutLlm
-          : await passThroughGuard(context, feedback, answersOfStudent(session, answer), () =>
-              askLlm(llm, withLineAfterRevealingMessage(request), readMessage),
+          : await passThroughGuard(
+              context,
+              feedback.message,
+              answersOfStudent(session, answer),
+              () => askLlm(llm, withLineAfterRevealingMessage(request), readMessage),
             );
       return recordAnswerAndRespond(session, { answer, status }, false, message);
     }
@@ -230,15 +268,23 @@ function statusOfJudgedAnswer(criteriaMet: number, criteriaCount: number): Answe
   return criteriaMet > 0 ? 'partial' : 'incorrect';
 }
 
-/** No answer yet counts as 0, so the first answer that meets a criterion is progress. */
-function criteriaMetByPreviousAnswer(session: Session): number {
-  const previousAnswer = session.history.findLast((historyItem) => historyItem.kind === 'answer');
-  return previousAnswer?.criteriaMet ?? 0;
+/**
+ * How many criteria the text of the student met before this answer. No answer yet counts as 0, so
+ * the first answer that meets a criterion is progress. An answer that was left out judged nothing.
+ */
+function criteriaMetBeforeThisAnswer(session: Session): number {
+  for (const historyItem of session.history.toReversed()) {
+    if (historyItem.kind === 'answer' && historyItem.leftOut === undefined) {
+      return historyItem.criteriaMet ?? 0;
+    }
+  }
+  return 0;
 }
 
 /**
- * An answer in a subject without `checkAnswer`: one call returns whether each criterion is met and
- * a message, and code turns the judgement into a status.
+ * An answer in a subject without `checkAnswer`: one call judges everything the student wrote for
+ * the exercise against the criteria and returns a message, and code turns the judgement into a
+ * status. Two more booleans of the same call are acted on here, by code and for every subject.
  */
 async function handleJudgedAnswer(context: ActionContext, answer: string): Promise<ActionOutcome> {
   const { exercise, session, llm } = context;
@@ -255,10 +301,44 @@ async function handleJudgedAnswer(context: ActionContext, answer: string): Promi
     return refusal('assistant_unavailable');
   }
 
+  if (judgedAnswer.isOffensive) {
+    // One fixed message, whatever the criteria say. The help level stays, and the answer is left
+    // out of the text that the next answers are judged with.
+    return recordAnswerAndRespond(
+      session,
+      { answer, status: 'incorrect', leftOut: 'offensive' },
+      false,
+      fixedMessages.respectfulLanguage,
+    );
+  }
+
+  // The second call of the guard replaces only the message: the judgement stays the one of the
+  // first call.
+  const askForMessageOnceMore = async () => {
+    const secondAnswer = await askLlm(llm, withLineAfterRevealingMessage(request), readAnswer);
+    return secondAnswer?.message ?? null;
+  };
+
+  if (!judgedAnswer.isAttempt) {
+    // A request to the tutor or a question is no step forward, also when its words meet a
+    // criterion: "written in English" is true for "write it for me".
+    const message = await passThroughGuard(
+      context,
+      judgedAnswer.message,
+      answersOfStudent(session, answer),
+      askForMessageOnceMore,
+    );
+    return recordAnswerAndRespond(
+      session,
+      { answer, status: 'incorrect', leftOut: 'notAnAttempt' },
+      false,
+      message,
+    );
+  }
+
   const criteriaMet = judgedAnswer.criteriaMet.filter((isMet) => isMet).length;
   const status = statusOfJudgedAnswer(criteriaMet, criteriaCount);
-  // The guard does not run on a solved exercise. On any other, the second call replaces only the
-  // message: the status stays the one of the first call.
+  // The guard does not run on a solved exercise.
   const message =
     status === 'correct'
       ? judgedAnswer.message
@@ -266,16 +346,9 @@ async function handleJudgedAnswer(context: ActionContext, answer: string): Promi
           context,
           judgedAnswer.message,
           answersOfStudent(session, answer),
-          async () => {
-            const secondAnswer = await askLlm(
-              llm,
-              withLineAfterRevealingMessage(request),
-              readAnswer,
-            );
-            return secondAnswer?.message ?? null;
-          },
+          askForMessageOnceMore,
         );
-  const madeProgress = criteriaMet > criteriaMetByPreviousAnswer(session);
+  const madeProgress = criteriaMet > criteriaMetBeforeThisAnswer(session);
   return recordAnswerAndRespond(session, { answer, status, criteriaMet }, madeProgress, message);
 }
 

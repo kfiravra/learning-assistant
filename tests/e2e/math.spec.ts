@@ -41,3 +41,38 @@ test('a wrong answer, a hint, a correct step and the answer, with no solution in
   await expect(helpButton).toBeDisabled();
   await expect(page.getByRole('link', { name: 'חזרה לרשימת התרגילים' })).toBeVisible();
 });
+
+test('an answer that code cannot check says so in its label', async ({ page }) => {
+  await page.goto('/exercise/equation-1');
+
+  await page.getByLabel('התשובה שלכם').fill('hello');
+  await page.getByRole('button', { name: 'בדיקה' }).click();
+
+  await expect(page.getByRole('log').getByRole('paragraph')).toHaveText([
+    'hello',
+    'לא הצלחתי לבדוק',
+    knownMessage,
+  ]);
+});
+
+test('a step with a division sign and a true calculation are both on the way', async ({ page }) => {
+  await page.goto('/exercise/equation-1');
+  const answerInput = page.getByLabel('התשובה שלכם');
+  const checkButton = page.getByRole('button', { name: 'בדיקה' });
+  const feedLines = page.getByRole('log').getByRole('paragraph');
+
+  await answerInput.fill('19 - 4 = 15');
+  await checkButton.click();
+  const afterCalculation = ['19 - 4 = 15', 'בדרך הנכונה', 'צעד נכון. המשיכו.'];
+  await expect(feedLines).toHaveText(afterCalculation);
+
+  await answerInput.fill('x = 15 : 3');
+  await checkButton.click();
+  await expect(feedLines).toHaveText([
+    ...afterCalculation,
+    'x = 15 : 3',
+    'בדרך הנכונה',
+    'צעד נכון. המשיכו.',
+  ]);
+  await expect(answerInput).toBeEnabled();
+});

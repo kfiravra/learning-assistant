@@ -82,8 +82,12 @@ describe('an answer that the LLM judges against the criteria', () => {
     expect(text).toContain('Help level: 1.');
     const [, jsonSchema] = llm.generateJson.mock.calls[0];
     expect(jsonSchema.schema).toMatchObject({
-      properties: { criteriaMet: { items: { type: 'boolean' }, minItems: 5, maxItems: 5 } },
-      required: ['criteriaMet', 'message'],
+      properties: {
+        isOffensive: { type: 'boolean' },
+        isAttempt: { type: 'boolean' },
+        criteriaMet: { items: { type: 'boolean' }, minItems: 5, maxItems: 5 },
+      },
+      required: ['isOffensive', 'isAttempt', 'criteriaMet', 'message'],
     });
   });
 

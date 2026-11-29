@@ -18,6 +18,7 @@ export const scienceSubject: Subject = {
         'The answer says that heat gives the water particles more energy or faster movement.',
         'The answer says that more particles then escape from the liquid into the air.',
       ],
+      // No `criteriaMayBeNamed`: here the criteria are the explanation itself.
     },
   ],
 };

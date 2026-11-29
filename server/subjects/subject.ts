@@ -8,6 +8,11 @@ export interface Exercise {
   equation?: string;
   /** Subjects that the LLM judges: short sentences in English, for the LLM only. */
   criteria?: string[];
+  /**
+   * True when the tutor may tell the student plainly which criterion is still not met. Left out
+   * where the criteria are the answer itself, as in an explanation the student has to find.
+   */
+  criteriaMayBeNamed?: boolean;
 }
 
 export interface Subject {
