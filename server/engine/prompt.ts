@@ -28,6 +28,10 @@ const lineAfterRevealingMessage =
   'Your last message for this situation was not sent, because it gave the solution away. ' +
   'Write a new message that keeps to every rule and to the help level: no final answer, and nothing written for the student.';
 
+/** The last line of a request when the session already holds a message of the assistant. */
+const lineAgainstRepeating =
+  'Your earlier messages are above. Do not send any of them again word for word: put the help in other words.';
+
 // The path starts at this file, not at the working directory.
 const tutorRules = readFileSync(path.join(import.meta.dirname, 'tutor-rules.md'), 'utf8');
 
@@ -152,7 +156,13 @@ function buildMessages(
     ...history.slice(-historyLimit).map(historyMessage),
     {
       role: 'user',
-      content: [`The exercise: ${exercise.instructions}`, ...linesOfTheSituation].join('\n'),
+      content: [
+        `The exercise: ${exercise.instructions}`,
+        ...linesOfTheSituation,
+        ...(history.some((historyItem) => historyItem.kind === 'assistant')
+          ? [lineAgainstRepeating]
+          : []),
+      ].join('\n'),
     },
   ];
 }
