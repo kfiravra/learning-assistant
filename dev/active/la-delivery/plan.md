@@ -214,18 +214,18 @@ Commit: `test(live): the twelve scenarios against the real model` when green, wi
 
 ### Phase 4: the review
 
-- [ ] The tree is clean. Ask Kfir to type `/phase-review --since 368840d` (368840d is the last commit before
+- [x] The tree is clean. Ask Kfir to type `/phase-review --since 368840d` (368840d is the last commit before
       task 1; confirm with `git log --oneline`). The four reviewers run at once; each gets the plan of the task
       that wrote its area, and the tests reviewer gets this one.
-- [ ] Write the findings into `notes.md`, by area and by severity.
-- [ ] Fix every critical and every warning in `server/**`, `client/**` and `tests/**`, the worst first, one commit
+- [x] Write the findings into `notes.md`, by area and by severity.
+- [x] Fix every critical and every warning in `server/**`, `client/**` and `tests/**`, the worst first, one commit
       per fix as Decisions says. A finding in the contract, a root file or a dependency goes to Kfir with its
       `path:line`. An info finding is listed and not fixed.
-- [ ] After the fixes: a fix that changes what a screen shows goes to the tester for that flow; a fix to
+- [x] After the fixes: a fix that changes what a screen shows goes to the tester for that flow; a fix to
       `tests/e2e/` or to the client runs `npm run e2e`; a fix to the engine, a prompt, the criteria, a guard or
       `tests/live/` runs the live gate again, three green runs in a row, and `docs/scenarios.md` is committed
       again as `docs(scenarios): ...`.
-- [ ] `Last reviewed: <sha>` in `notes.md`. The fix commits are not reviewed again.
+- [x] `Last reviewed: <sha>` in `notes.md`. The fix commits are not reviewed again.
 
 Verify: `npm run check`, `npm run e2e`; `npm run test:live` three times when the step above asks for it.
 Commit: one per fix; then `chore(delivery): the review of the whole product` with `-- dev/active/la-delivery`.

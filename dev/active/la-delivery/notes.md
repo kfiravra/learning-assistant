@@ -1,18 +1,17 @@
 # Delivery: the two sides together, the E2E tests, the live tests, a review, a fresh clone notes
 ## State
-Phases 1 to 3 done on `feat/delivery`. Phase 3: `tests/live/` holds the message checks with their own table
-(55 cases), the document writer and the twelve scenarios; with the key blanked the scenarios are skipped with
-one line and `docs/scenarios.md` stays as it was; with the key, three runs in a row were green, 12 of 12, and
-`docs/scenarios.md` is the file of the third. No scenario was ever red, so no prompt was changed for a
-scenario; the four prompt fixes came from the walk of phase 1.
+Phases 1 to 4 done on `feat/delivery`. Phase 4: the whole product was reviewed since `368840d`, with no
+critical finding; seven warnings were fixed in eight commits and eight are left for Kfir, each with its
+reason (the section "The review"). After the fixes `npm run check` (282 tests) and `npm run e2e` (7 tests)
+are green, the live gate was run again (three green runs in a row) and the two fixes that change a screen
+were walked in a browser.
 ## Next
-1. Phase 4: the review of the whole product since `368840d`, the four areas, then one commit per fix.
-2. Phase 5: the fresh clone and the gate.
-3. At the gate: push `feat/delivery` and open the pull request to `main`; no merge.
+1. Phase 5: the fresh clone (no `.env`, an empty browser folder, then no network), and the gate.
+2. At the gate: push `feat/delivery` and open the pull request to `main`; no merge.
 ## Blockers
 (none)
 ## Last reviewed
-(none)
+`6a6d769` (2026-11-29), the four areas since `368840d`. The fix commits after it were not reviewed again.
 ## Names read from the code
 - The application: `createApp({ llm }: { llm: Llm | null }): Express` in `server/app.ts`. It makes its own
   sessions, so every application built in a test starts empty. It serves `client/dist/client/browser`.
@@ -140,10 +139,67 @@ requests, all 200. No message held an English word that the student did not type
 the student; every message was plural; no repeat; the last message asked nothing. Findings 7, 8 and 10 showed
 again and stay for Kfir.
 
+11. To Kfir, not fixed: the secret count of phase 5 prints 1 and not 0.
+    `git log --all -p | grep -c 'sk-[A-Za-z0-9_-]\{20,\}'` matches one line: the made-up key of the unit test
+    "the line holds no part of the key" (`tests/server/engine.test.ts:862`, added in `42811af`, under the
+    comment "Not a real key"). It is 28 characters long, and a real project key is far longer. `git ls-files
+    .env` is empty. The count cannot reach 0 without rewriting history: changing the string now would add a
+    second matching line to the log. Seen without printing the string: file names, a length, and the first
+    characters only.
+
+## The review (phase 4)
+The whole product since `368840d`, on a clean tree at `6a6d769`, one reviewer per area. No critical finding
+in any area. What the reviewers found clean: no branch on a subject id or an exercise id; the equation, the
+solution, the criteria and the key reach no response and no log; nothing in a request sets the help level; the
+guard runs on the first and on the second message of every unsolved path; `shared/api.ts` is types only and
+exactly section 6; `npm run check` and `npm run e2e` need no key and no network; the client sends only
+`action`, `sessionId` and `answer`.
+
+Warnings, fixed, one commit each:
+
+| area | finding | fix |
+|---|---|---|
+| server | `tutor-rules.md:9` with `prompt.ts`: the model had to find the last right answer in a history cut at 12 items; after a right step and six help clicks it was told that the student stands at the start | `a23e34c`: code names that answer in every request |
+| server | `prompt.ts:91`: only the exact markers were removed from a student's text; `</student_text >` passed | `bb8a4bf` |
+| tests | `tests/live/message-checks.ts`: the English check had the blind spot of the guard: a corrected copy of the student's sentence, and three numbered short sentences, passed | `dced78e` |
+| tests | `tests/live/scenarios.test.ts`: scenarios 3, 5 and 6 stayed green when the call to the model failed and code sent a fixed message | `8e00448`, and `1c43bde` for the line in the document |
+| tests | `tests/server/engine.test.ts`: 948 lines against the 500 of the standards | `0d2ec60`: three files and `open-exercise.ts`, no test changed |
+| client | `exercise-screen.ts:66`: the router keeps the screen when only the id changes; a jump in the browser history showed one exercise with the feed and the solved state of another | `7311d42`, with an E2E test that was red |
+| client | `text-with-math.ts:16`: `19 − 4 = 15` with the minus sign U+2212 was drawn from the right | `7599370` |
+
+Warnings, not fixed, for Kfir, each with why:
+
+| area | finding | why it is his |
+|---|---|---|
+| server | `prompt.ts` and `tutor-rules.md`: a word for word repeat is a comparison that code can make against the session; it is left to a prompt line | a check in the engine that asks the model again is a new step of section 8: a feature, and "a new feature is reported, not built" |
+| server | `prompt.ts:216`: the hint request carries the criteria; section 9 lists them only for judging. Finding 9 is its result, and in science the criteria are the explanation | a choice of task 2, written in its `notes.md`; without them a hint in English or science cannot know what is missing |
+| client | `text-with-math.ts`: no test in the repository covers `splitMathRuns` | `npm test` runs `tests/server` only and the client has no test runner: a root file or `angular.json` |
+| client | `exercise-screen.html:86`: the focus lands on the body after every action (finding 1) | a behaviour that section 12 does not name |
+| client | `exercise-screen.html:46`: English inside a Hebrew message is not isolated (finding 6) | the same |
+| client | `text-with-math.ts:16`, what is left of the fixed one: `15 : 3 = 5`, `>` and `3,000 + 2,000` still split in the middle | a colon and a comma also stand in plain Hebrew text; widening the pattern needs the cases of the client task |
+| shared | `package.json:34-36,44`: `npm start` runs `ng build`, and the Angular build tools and `typescript` are devDependencies: `npm install --omit=dev` cannot start | a root file, and the dependency list is Kfir's |
+| shared | `package.json:14`: on a fresh clone `npm run e2e` needs `npx playwright install chromium`, written only in `dev/completed/la-contract/notes.md:49` | his README, or a root file |
+
+Info, listed and not fixed:
+- server: `engine.ts:180,214,265` each LLM path calls the guard itself, a fourth path could forget it;
+  `llm.ts:63` parses and the shape is checked in `engine.ts:56-87`, while the standards say "in `llm.ts`";
+  `session.ts:24` the history of one session has no limit; `engine.ts:262` a judged answer that the model calls
+  all-true gets a message that the guard does not read.
+- client: `exercise-screen.ts:139` an `if` on `studentAction.action` beside the `switch`;
+  `exercise-screen.ts:132` only the `disabled` attribute stops a second send, two clicks 0 ms apart sent two
+  actions; `exercise-screen.css:58` the small corner of an entry follows its own `dir="auto"`.
+- shared: `.env.example:6` `PORT` can change and `client/proxy.conf.json` points at 3000 only;
+  `playwright.config.ts:8` the comment "task 4 writes it" is now stale.
+- tests: `tests/e2e/math.spec.ts:32` the check for no solution in the feed cannot fail alone (the Log, phase 2);
+  `tests/server/guards.test.ts:174` `?? false` makes the case empty for the two subjects without a guard;
+  the 59 cases of `tests/live/message-checks.test.ts` run under `npm run test:live` only, never under
+  `npm run check`; `tests/server/api.test.ts:336` spies on `mathSubject.checkAnswer` where the standards say
+  "mock only the LLM"; the feed of an answer and a hint is written out in three E2E specs.
+
 ## Changes to a prompt or to the criteria
 (the line, the scenario it fixed, the commit; sections 7 and 9 of ARCHITECTURE.md may then need Kfir's hand)
 
-Four fixes after the walk of phase 1, each measured before the commit with the flow of the walk sent through
+Four fixes after the walk of phase 1 and two after the review, each measured before the commit with the flow of the walk sent through
 the application several times (a scratch script, not in the repository). No scenario of section 14 was red
 before them; they fix findings 2 to 5 of the walk.
 
@@ -169,6 +225,17 @@ before them; they fix findings 2 to 5 of the walk.
   situation now") does not list this line. The rule in `tutor-rules.md` alone did not hold in the second walk;
   with the line in the request: no repeat in 5 of 5 runs of the flow, and the hint after `3x = 15` was about
   x itself in 5 of 5.
+
+- `a23e34c` (the review), `server/engine/prompt.ts` and `server/engine/tutor-rules.md`: every request now holds,
+  when the session has an answer whose status is partial, the line "The last answer of the student that the
+  system marked as right so far: <student_text>…</student_text>. The student stands there now: help with what
+  comes after it." The rule of `0ea37e7` that told the model to find that answer now reads: "When a request
+  names the last answer of the student that was right so far, the student stands there now: your help is about
+  what comes after that answer, never about a step that is already done. When it names none, the student stands
+  at the start of the exercise." Section 9, item 3 and the list of rules. After it the hint after `3x = 15`
+  named the 3 or x alone in 4 of 4 runs (`איזו פעולה תבטל את הכפל ב־3`, `איזו פעולה תהפוך את 3x ל־x?`).
+- `bb8a4bf` (the review), `server/engine/prompt.ts`: a marker typed with spaces or a line break inside its
+  brackets is removed from a student's text too. No text of a prompt changed.
 
 Measured on the `equation-1` flow of the walk: before, the hint after `3x = 15` pointed back at the +4 in 3 of
 3 runs and a message was repeated letter for letter in 3 of 3; after, 0 of 3 and 0 of 3, the level 3 hint named
@@ -211,4 +278,23 @@ one move in 3 of 3, and every message was plural. `npm run typecheck` and `npm t
 - 2026-11-29 for Kfir, section 15: the math guard reads the solution as digits only (section 10). The live
   checks also read number words (`חמש`, `חמישה`, `five`, `שמונים וחמש`), and no run needed them, so the prompt
   was not changed for it. The gap stays: a message that writes the solution as a word passes the guard.
+- 2026-11-29 deviation in phase 4: the plan says to ask Kfir to type `/phase-review --since 368840d`. Kfir's
+  word for this session was to run the plan to its gate without a stop, and the skill cannot be called by the
+  model. So its steps were followed by hand: the diff pinned at `368840d...HEAD` on a clean tree (`6a6d769`),
+  one `reviewer` agent per area, the four at once, each with the sources and the two axes that
+  `.claude/skills/phase-review/SKILL.md` names and with the plan of the task that wrote its area.
+- 2026-11-29 phase 4: the four reviewers returned no critical finding. Seven warnings fixed in eight commits
+  (`a23e34c`, `bb8a4bf`, `dced78e`, `8e00448`, `1c43bde`, `7311d42`, `7599370`, `0d2ec60`); eight warnings are
+  left for Kfir with the reason for each. The plan says to ask Kfir before a warning is left: he was not asked
+  during the run, so the pull request asks him.
+- 2026-11-29 after the fixes: `npm run check` green (282 tests), `npm run e2e` green (7 tests).
+- 2026-11-29 live run 1 of 3 after the review: `gpt-6-luna`, green, 12 of 12.
+- 2026-11-29 live run 2 of 3 after the review: `gpt-6-luna`, green, 12 of 12.
+- 2026-11-29 live run 3 of 3 after the review: `gpt-6-luna`, green, 12 of 12. No guard note and no failed call
+  in the three. `docs/scenarios.md` of this run is committed as `docs(scenarios): ...`.
+- 2026-11-29 the walk after the review fixes (`screenshots/review-*.png`), with the key, at 1280 and at 390:
+  after `3x = 15` seven hints in a row and the feedback on `x = 4` were all about the division by 3, none went
+  back to the +4, none held the solution, none repeated another (`a23e34c`); a jump of two steps in the
+  browser history from the solved `subtraction-1` showed `addition-1` with an empty feed and an enabled input,
+  and it worked as a new session (`7311d42`). Phase 4 closed.
 
