@@ -31,10 +31,10 @@ const assistantUnavailable: ErrorCode = 'assistant_unavailable';
 
 // One line of the feed. The type describes the screen, not the contract: the server never sees it.
 type FeedEntry =
-  | { kind: 'answer'; entryNumber: number; answer: string }
-  | { kind: 'helpRequest'; entryNumber: number }
+  | { type: 'answer'; entryNumber: number; answer: string }
+  | { type: 'helpRequest'; entryNumber: number }
   | {
-      kind: 'assistantMessage';
+      type: 'assistantMessage';
       entryNumber: number;
       message: string;
       status: AnswerStatus | null;
@@ -75,7 +75,7 @@ export class ExerciseScreen {
   protected readonly failure = signal<'assistantUnavailable' | 'requestFailed' | null>(null);
   // Derived from the feed, so starting over clears it with the feed.
   protected readonly isSolved = computed(() =>
-    this.feed().some((entry) => entry.kind === 'assistantMessage' && entry.status === 'correct'),
+    this.feed().some((entry) => entry.type === 'assistantMessage' && entry.status === 'correct'),
   );
 
   protected readonly answerMaxLength = answerMaxLength;
@@ -157,7 +157,7 @@ export class ExerciseScreen {
   private addToFeed(studentAction: StudentAction, assistantResponse: AssistantResponse): void {
     const studentEntry = this.studentEntry(studentAction);
     const assistantEntry: FeedEntry = {
-      kind: 'assistantMessage',
+      type: 'assistantMessage',
       entryNumber: this.nextEntryNumber(),
       message: assistantResponse.message,
       status: assistantResponse.status,
@@ -170,12 +170,12 @@ export class ExerciseScreen {
     switch (studentAction.action) {
       case 'answer':
         return {
-          kind: 'answer',
+          type: 'answer',
           entryNumber: this.nextEntryNumber(),
           answer: studentAction.answer,
         };
       case 'help':
-        return { kind: 'helpRequest', entryNumber: this.nextEntryNumber() };
+        return { type: 'helpRequest', entryNumber: this.nextEntryNumber() };
       default: {
         // A new student action in the contract fails the build here instead of falling through.
         const unknownStudentAction: never = studentAction;

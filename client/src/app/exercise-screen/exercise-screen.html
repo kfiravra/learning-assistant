@@ -13,8 +13,8 @@
     <div class="feed" role="log">
       @for (entry of feed(); track entry.entryNumber) {
         <!-- No `@default never` here: after the three cases `entry` itself is `never`, and the check
-             that Angular writes reads `entry.kind` from it, which does not compile. -->
-        @switch (entry.kind) {
+             that Angular writes reads `entry.type` from it, which does not compile. -->
+        @switch (entry.type) {
           @case ('answer') {
             <p class="student-entry student-answer" dir="auto">{{ entry.answer }}</p>
           }

@@ -1,13 +1,13 @@
 # la-client: the Angular client notes
 ## State
-The three phases are done and `npm run build` is green. The client was never run against the real server: its
+The three phases are done, with one fix commit after the pull request opened, and `npm run build` is green. The client was never run against the real server: its
 routes are not on this branch. What was seen in a browser was seen against a stand-in (the Log, 2026-11-29).
 ## Next
 1. Kfir: review and merge the pull request of `feat/client`.
 2. Task 4, once `feat/server` is merged too: `npm run dev`, then the flow for the tester at the end of Phase 3
    in `plan.md`, at 1280 and at 390 wide, with and without a key.
-3. Task 4, if a message of the real model holds `*`, `/`, `×`, `÷` or brackets: `splitMathRuns` splits it at the
-   wrong place (the Log of Phase 2).
+3. Task 4, when the real model answers: `splitMathRuns` does not know `:` as a division sign, the minus sign
+   of Unicode, or a letter other than `x`. A message that uses one of them is split at the wrong place.
 ## Blockers
 None.
 ## Last reviewed
@@ -148,3 +148,16 @@ None.
   link of the client leads from one exercise to another, and a typed address reloads the page. No focus is
   moved after a response.
 - 2026-11-29 Phase 3 done, `npm run build` green.
+- 2026-11-29 three fixes asked for after pull request 2 opened, in one commit
+  (`fix(client): entry type, math runs with division and brackets`):
+  - The field that tells the feed entries apart is `type`, not `kind`: the naming rule, no abstract names. The
+    plan and the older lines of this Log still say `kind`.
+  - A math run also holds `*`, `/`, `×`, `÷`, `·` and round brackets, and a bracket that opens right after a
+    term joins with no operator (`3(x + 4) = 21`). This widens the definition of Phase 2 in `plan.md`. The
+    pattern cannot count brackets, so a bracket at an edge of a match with no partner inside it is given back
+    to the text: `(ראו 3 + 4)` gives `3 + 4`, and `(3)` is still not a run. The scratch check now holds 50
+    cases, the 16 from before and 34 new, and all pass; it is still outside the repository. With the stand-in,
+    at both widths, `x = 15 ÷ 3` and `(19 - 4) / 3` in a hint are drawn left to right, and the rest of the
+    flow behaves as before the rename. A date such as `29/11/2026` now counts as a run; it is drawn the same
+    either way.
+  - `client/src/main.ts` is formatted with Prettier; `prettier --check client/src` is clean.
