@@ -136,31 +136,31 @@ fix before it is its own `fix(<scope>): ...`.
 
 ### Phase 2: the E2E tests (section 14, layer 3)
 
-- [ ] The three points that this task needs from task 1 (Decisions) held in phase 1, or Kfir settled the one
+- [x] The three points that this task needs from task 1 (Decisions) held in phase 1, or Kfir settled the one
       that did not. Otherwise stop here: no spec is written against a configuration that starts `npm start` or
       reuses a running server (a server with the real model could answer the tests).
-- [ ] `tests/e2e/fake-llm.ts`: the fake LLM of Decisions and its known message, typed with `import type` from
+- [x] `tests/e2e/fake-llm.ts`: the fake LLM of Decisions and its known message, typed with `import type` from
       `server/engine/llm.ts`.
-- [ ] `tests/e2e/server.ts`, the file that `webServer` starts: builds the application with the fake LLM and
+- [x] `tests/e2e/server.ts`, the file that `webServer` starts: builds the application with the fake LLM and
       listens on the port of the `url`.
-- [ ] `tests/e2e/list.spec.ts`: every title and subject name that `GET /api/exercises` returns is on the screen,
+- [x] `tests/e2e/list.spec.ts`: every title and subject name that `GET /api/exercises` returns is on the screen,
       five exercises under three subjects; a click opens `/exercise/equation-1` and shows
       `פתרו את המשוואה: 3x + 4 = 19`.
-- [ ] `tests/e2e/math.spec.ts`, in `equation-1`: `3x = 14` and `בדיקה` show the answer, the label `עוד לא` and
+- [x] `tests/e2e/math.spec.ts`, in `equation-1`: `3x = 14` and `בדיקה` show the answer, the label `עוד לא` and
       the known message; `רמז` shows a hint with level 1 and the known message; `3x = 15` shows `בדרך הנכונה` and
       `צעד נכון. המשיכו.`; here the feed has no 5 as a number on its own; then `5` shows `נכון` and
       `נכון! פתרתם את התרגיל.`, the input is disabled and the link to the list shows.
-- [ ] `tests/e2e/english.spec.ts`, in `animal-1`: an answer shows `בדרך הנכונה` and the known message; `רמז` shows
+- [x] `tests/e2e/english.spec.ts`, in `animal-1`: an answer shows `בדרך הנכונה` and the known message; `רמז` shows
       a hint with level 1.
-- [ ] `tests/e2e/start-over.spec.ts`: after an answer and a hint, `התחלה מחדש` leaves the feed empty, and the next
+- [x] `tests/e2e/start-over.spec.ts`: after an answer and a hint, `התחלה מחדש` leaves the feed empty, and the next
       `רמז` shows level 1.
-- [ ] `tests/e2e/narrow.spec.ts`, with `test.use({ viewport: { width: 390, height: 844 } })`: on the exercise
+- [x] `tests/e2e/narrow.spec.ts`, with `test.use({ viewport: { width: 390, height: 844 } })`: on the exercise
       screen the input and both buttons are in the viewport, and the page is not wider than the viewport, also
       after an answer and a hint are in the feed.
-- [ ] The specs follow the Playwright part of `.claude/rules/typescript.md`: roles, labels and text, no CSS
+- [x] The specs follow the Playwright part of `.claude/rules/typescript.md`: roles, labels and text, no CSS
       class; `expect` that waits; no fixed wait. An element a student can see but a spec cannot find by role,
       label or text is a finding in the client, fixed as Decisions says.
-- [ ] `npm run e2e` is green twice in a row, with nothing else listening on its port.
+- [x] `npm run e2e` is green twice in a row, with nothing else listening on its port.
 
 Verify: `/check tests/e2e`, `npm run check`, `npm run e2e`.
 Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with

@@ -1,13 +1,13 @@
 # Delivery: the two sides together, the E2E tests, the live tests, a review, a fresh clone notes
 ## State
-Phase 1 done on `feat/delivery`: every exercise walked in a browser with both sides, without a key and with
-it, at 1280 and at 390. Four fixes to the prompt came out of the walk, each a commit of its own; six findings
-are listed for Kfir (1, 6 to 10). `npm run check` is green (269 tests). Phase 2 is written and waits for its
-first run; the files of phase 3 are written and ran green once.
+Phases 1 and 2 done on `feat/delivery`. Phase 2: `tests/e2e/` holds the fake LLM, the server that `webServer`
+starts and five specs (six tests); `npm run e2e` was green twice in a row with nothing else on port 3000, and
+`npm run check` is green (269 tests). The files of phase 3 are written and ran green; its three counted runs
+are next.
 ## Next
-1. Phase 2: `npm run e2e` twice in a row with nothing on port 3000, then `/check tests/e2e` and the commit.
-2. Phase 3: the run with the key blanked, then three green live runs in a row, one Log line each.
-3. Phase 4: the review of the whole product since `368840d`.
+1. Phase 3: the run with the key blanked, then three green live runs in a row, one Log line each.
+2. Phase 4: the review of the whole product since `368840d`.
+3. Phase 5: the fresh clone and the gate.
 ## Blockers
 (none)
 ## Last reviewed
@@ -196,4 +196,8 @@ one move in 3 of 3, and every message was plural. `npm run typecheck` and `npm t
   `equation-1` and the second walks of `addition-1`, `subtraction-1` and `animal-1` passed on the final prompt;
   `evaporation-1` was walked on the first three fixes and had no finding. Phase 1 closed on a green
   `npm run check`.
+- 2026-11-29 phase 2: six Playwright tests green twice in a row. The specs find every element by role, label or
+  text; the client needed no change. The fake LLM cannot put the solution in the feed to test the check for it:
+  the guard of the product replaces such a message with the safe sentence. So `math.spec.ts` shows that its
+  filter can see a 5 on the student's own last answer.
 
