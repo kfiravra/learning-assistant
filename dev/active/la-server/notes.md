@@ -1,13 +1,26 @@
 # The server: subjects, engine, LLM, guard, sessions and the action route notes
 ## State
-Phase 1 not started. The plan is written; no code yet. Waiting for task 1 (contract) to be committed.
+Phase 1 is done and committed (the validator and the two guards, 134 tests). Phase 2 is next.
 ## Next
-1. Gate of phase 1: task 1 is committed (`package.json`, `shared/api.ts`, the `server/` shell); if not, stop and tell Kfir.
-2. Read `shared/api.ts` against ARCHITECTURE.md section 6, then the shell of `server/` and where Vitest looks for tests; write the findings here.
-3. `server/subjects/subject.ts`, then the first failing row of `tests/server/validator.test.ts`.
+1. `tests/server/session.test.ts`, then `server/engine/session.ts`.
+2. Verify, then the commit of phase 2.
+3. Phase 3 opens with the OpenAI documentation: nothing of `llm.ts` from memory.
 ## Blockers
-- Task 1 has not landed: on 2026-11-29 13:20 the folder had no `package.json`, no `shared/api.ts` and no
-  `server/` (`main` at 368840d). Nothing of this task can run before it does.
+(none)
+## What task 1 left (read at the gate of phase 1)
+- `shared/api.ts` is section 6 to the letter: the five fields of `PublicExercise`, the two shapes of
+  `StudentAction`, `AssistantResponse`, the four statuses and null, the six error codes. It also has
+  `HealthResponse` and `ErrorResponse`.
+- `server/app.ts` exports `createApp({ llmAvailable })`: `express.json()`, the health route, `not_found` for any
+  other `/api` path, the client build, the fallback `'/{*splat}'` with `root`, the error handler. Phase 5 changes
+  what the function is given (the LLM or `null`) and keeps the rest.
+- `server/config.ts` already exports `openAiApiKey` (null without a key), `openAiModel` (default `gpt-6-luna`),
+  `port` and `llmTimeoutMs`. `.env.example` names no model. Phase 3 checks the default against the documentation.
+- `tests/server/api.test.ts` exists with three tests (the health twice, `not_found`). Phase 5 extends it.
+- The package is ESM (`"type": "module"`), imports carry no extension (`moduleResolution: bundler`), and
+  `import.meta.dirname` is used for paths. `npm test` is `vitest run --dir tests/server`; there is no Vitest
+  configuration file. The type check includes `server`, `shared` and `tests`.
+- `git config`: the name, the email and `core.hooksPath` are set.
 ## Last reviewed
 (none)
 ## OpenAI choices
@@ -32,3 +45,12 @@ with its source and the date it was read)
   the second row of the table, which was not edited. The plan is ready.
 - 2026-11-29 for section 15, which is Kfir's to edit: the English guard cannot tell a quotation from a corrected
   copy that keeps long stretches of the student's words; the math guard does not catch a number written in words.
+- 2026-11-29 the gate of phase 1 passed: task 1 is merged (`61e4626`, `main` at ec048d8), the five files exist,
+  `npm run typecheck` and `npm test` (3 tests) are green. The contract matches section 6.
+- 2026-11-29 phase 1. Choices inside the Decisions, none against them: a side that is `+x` is still x alone
+  and `-x` is not (`-x = 5` is `partial` for `x + 7 = 2`, as the table of the plan says); `5.` and `.5` are not
+  numbers of the small language and are `unclear`; an exercise whose own equation cannot be read or has no
+  single solution throws, because that is a mistake in the subject and not an answer. The math
+  `revealsSolution` takes the exercise and the message only: it does not need the student's answers. The
+  English guard also takes the typographic apostrophe `’` inside a word, since a model writes it; a stretch
+  is quoted when it is part of any run of three or more words that stand in a row in one answer.

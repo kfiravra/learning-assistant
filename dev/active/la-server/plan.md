@@ -105,20 +105,20 @@ write a deviation into `notes.md` when it happens. `npm run check`, `npm run bui
 
 ### Phase 1: the math validator and the two guards (test-first)
 
-- [ ] Gate. Task 1 is committed: `git log --oneline` shows it, and `package.json`, `shared/api.ts`,
+- [x] Gate. Task 1 is committed: `git log --oneline` shows it, and `package.json`, `shared/api.ts`,
       `server/index.ts`, `server/app.ts` and `server/config.ts` exist, and `npm run typecheck` and `npm test`
       start. If not: stop, tell Kfir, write nothing.
-- [ ] Read `shared/api.ts` against ARCHITECTURE.md section 6: the fields of `PublicExercise`, the two shapes of
+- [x] Read `shared/api.ts` against ARCHITECTURE.md section 6: the fields of `PublicExercise`, the two shapes of
       `StudentAction`, `AssistantResponse`, the four statuses and null, the six error codes. A difference: stop
       and ask Kfir.
-- [ ] Read what the shell already does (`app.ts`, `index.ts`, `config.ts`), where Vitest looks for tests, whether
+- [x] Read what the shell already does (`app.ts`, `index.ts`, `config.ts`), where Vitest looks for tests, whether
       the package is ESM or CommonJS, and that the type check covers `tests/server/`. Write the findings into
       `notes.md`. Something missing in a root file or a dependency: stop and ask Kfir.
-- [ ] `git config user.name` is `Kfir Avraham`, `user.email` is `avraham.kfir.dev@gmail.com`, and
+- [x] `git config user.name` is `Kfir Avraham`, `user.email` is `avraham.kfir.dev@gmail.com`, and
       `core.hooksPath` is `.claude/hooks/git`.
-- [ ] `server/subjects/subject.ts`: the `Subject` and `Exercise` types of section 7. The status type comes from
+- [x] `server/subjects/subject.ts`: the `Subject` and `Exercise` types of section 7. The status type comes from
       `shared/api.ts` with `import type`.
-- [ ] `tests/server/validator.test.ts`, one failing row at a time (`test.each`), then
+- [x] `tests/server/validator.test.ts`, one failing row at a time (`test.each`), then
       `server/subjects/math/validator.ts`: `checkAnswer(exercise, answer)`. The cases, worked out by hand from
       the table of section 7 (if a row here and that table disagree, the table wins: stop and ask):
 
@@ -144,16 +144,16 @@ write a deviation into `notes.md` when it happens. `npm run check`, `npm run bui
       | `x + 7 = 2` | `5` | `incorrect` |
       | `x + 7 = 2` | `-x = 5`, `x = 2 - 7`, `2 - 7` | `partial` |
 
-- [ ] `tests/server/guards.test.ts`, math first, then `revealsSolution` in `math/validator.ts`. For
+- [x] `tests/server/guards.test.ts`, math first, then `revealsSolution` in `math/validator.ts`. For
       `3x + 4 = 19`: `x = 5`, `התשובה היא 5`, `התשובה היא 5.` and `5.0` reveal; `15`, `5.5`, `0.5`,
       `3x + 4 = 19` and a Hebrew question with no number do not. For `x = 47 + 38`: `85` reveals; `47 + 38`,
       `185` and `8.5` do not.
-- [ ] The English cases in the same test file, then `server/subjects/english/guard.ts`: six English words in a
+- [x] The English cases in the same test file, then `server/subjects/english/guard.ts`: six English words in a
       row reveal; five do not; six with a Hebrew word in the middle do not; a quotation of the student's own
       sentence of eight words inside a Hebrew message does not; a new sentence of eight words, when the student
       has answers, does; the student's `my dog big and brown he eat meat` handed back as
       `My dog is big and brown and he eats meat` does.
-- [ ] Both guards and the validator are pure: no Express, no LLM, no state, no clock, no file read.
+- [x] Both guards and the validator are pure: no Express, no LLM, no state, no clock, no file read.
 
 Verify: `npm run typecheck` and `npm test`
 Commit: `feat(server): the math validator and the two guards`, with `-- server tests/server dev/active/la-server`
