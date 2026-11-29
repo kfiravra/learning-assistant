@@ -2,11 +2,12 @@
 
 ## State
 
-Phase 1 done on the branch `feat/contract`: one install, the eight scripts and the contract. Phase 2 not started.
+Phases 1 and 2 done on the branch `feat/contract`: one install, the eight scripts, the contract, and a server
+that reads its configuration and answers `GET /api/health`. Phase 3 not started.
 
 ## Next
 
-1. Phase 2, first step: read `.claude/rules/server.md`, then check Express 5 and dotenv 18 with context7.
+1. Phase 3, first step: read `.claude/rules/angular.md`, then generate the application in the scratchpad.
 
 ## Blockers
 
@@ -50,3 +51,32 @@ Phase 1 done on the branch `feat/contract`: one install, the eight scripts and t
   `chromium-1255` and `chromium_headless_shell-1255` are in the cache. `shared/api.ts` read against section
   6: five fields, two actions, four statuses and null, six error codes. Sections 5, 6 and 13 of the plan are
   identical to `ARCHITECTURE.md`.
+- 2026-11-29 phase 2, the documentation checks (context7). Express 5, the migration guide
+  (expressjs.com/en/guide/migrating-5): a wildcard needs a name, `'/*splat'` does not match the root and
+  `'/{*splat}'` does. The same page says that `res.sendFile` with a full path answers 404 when a folder of
+  that path starts with a dot, unless `dotfiles: 'allow'` is passed, and that with `root` only the part
+  below the root is checked. dotenv 18.0.9 README: `config({ quiet: true })` suppresses the line it prints at
+  start.
+- 2026-11-29 decision, phase 2: the fallback sends `index.html` with the `root` option, not a full path.
+  `.claude/rules/server.md` allows both; a full path would answer 404 in a clone or a git worktree that lives
+  under a hidden folder (`.claude/worktrees/` is one, and section 16 runs tasks 2 and 3 in worktrees).
+- 2026-11-29 the default of `OPENAI_MODEL` is `gpt-6-luna`, the constant `defaultOpenAiModel` of
+  `server/config.ts`. Source, read on 2026-11-29 through context7: the model catalog
+  (developers.openai.com/api/docs/models: "GPT-6 Luna: our most efficient model for focused, high-volume
+  tasks"), the model selection guide (developers.openai.com/api/docs/guides/model-selection: "Use GPT-6 Luna
+  for small, repeatable tasks") and the changelog of 2026-09-22 (the id `gpt-6-luna`, text through the
+  Responses and Chat Completions APIs, $0.10 input and $0.50 output per 1M tokens). `gpt-4o-mini`,
+  `gpt-5-mini` and `gpt-5.4-nano` are marked deprecated there. For task 2 to confirm when it writes `llm.ts`:
+  Luna is a reasoning model, `reasoning.effort` goes from `none` to `max` and defaults to `medium`, which
+  counts against `LLM_TIMEOUT_MS`; the Structured Outputs guide lists support as "`gpt-4o-mini`,
+  `gpt-4o-2024-08-06`, and later" and does not name Luna. The other candidate is `gpt-6.1-terra` (the docs
+  recommend it for new low-latency, high-volume work and for natural writing).
+- 2026-11-29 phase 2, what the code does that the plan does not spell out. `server/config.ts` exports four
+  constants: `openAiApiKey` (`string | null`), `openAiModel`, `port`, `llmTimeoutMs`; a number is accepted
+  only as a positive integer. `server/index.ts` throws the error that Express 5 passes to the callback of
+  `listen` (a taken port), so it never logs "Listening" on a server that did not start. Without a client
+  build `GET /` on 3000 answers 500 `server_error` and logs the `ENOENT`: `npm start` always builds first,
+  and in `npm run dev` the page is on 4200.
+- 2026-11-29 the audit of `npm install`: the one critical finding is `vitest` through `@vitest/mocker` (a file
+  can be read when the Vitest UI server listens; nothing here starts it), fixed only above the 4.0 range that
+  the Decisions hold. The other direct one is `@angular/cli` through `pacote`, moderate.

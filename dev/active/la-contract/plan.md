@@ -283,26 +283,26 @@ first (`git commit -- <path>` does not take an untracked file), then commit with
 
 ### Phase 2: the server shell
 
-- [ ] Read `.claude/rules/server.md`. With context7, check two things in the current documentation and note
+- [x] Read `.claude/rules/server.md`. With context7, check two things in the current documentation and note
       them in `notes.md`: Express 5 (the fallback path `'/{*splat}'`, `res.sendFile` with a full path) and
       dotenv 18 (`config({ quiet: true })`: since version 17 it prints a line at start unless told not to).
-- [ ] Red first (`/tdd`): `tests/server/api.test.ts` with supertest on `createApp`, no `listen`:
+- [x] Red first (`/tdd`): `tests/server/api.test.ts` with supertest on `createApp`, no `listen`:
       `GET /api/health` is 200 `{ status: 'ok', llm: false }` without a key and `llm: true` with one;
       `GET /api/nope` is 404 `{ error: 'not_found' }`. Run `npm test` and see it fail.
-- [ ] `server/app.ts`: `createApp({ llmAvailable })`, in the order of server.md: `express.json()`,
+- [x] `server/app.ts`: `createApp({ llmAvailable })`, in the order of server.md: `express.json()`,
       `GET /api/health`, `not_found` for any other `/api` path, the static files of
       `client/dist/client/browser` (a path that starts at `import.meta.dirname`), the fallback `'/{*splat}'`
       that sends `index.html`, the error handler with four parameters (`server_error`, `console.error`,
       nothing of the exception to the browser). The responses are typed with `import type` from
       `shared/api`. Run `npm test` and see it pass.
-- [ ] `server/config.ts`: loads `.env` with dotenv, quietly, and exports the four values: the key (`null`
+- [x] `server/config.ts`: loads `.env` with dotenv, quietly, and exports the four values: the key (`null`
       when it is missing or empty), the model, the port (3000) and the LLM timeout (20000). The defaults are
       named constants; a number that does not parse falls back to its default. This is the only file that
       reads `process.env`, and nothing prints the key.
-- [ ] The default of `OPENAI_MODEL`: read the model list in the current OpenAI documentation (context7, not
+- [x] The default of `OPENAI_MODEL`: read the model list in the current OpenAI documentation (context7, not
       memory), choose a small current model, write it as the constant in `server/config.ts` and write the
       source and the date into `notes.md` for task 2.
-- [ ] `server/index.ts`: reads the configuration, builds the application, listens on the port, and logs one
+- [x] `server/index.ts`: reads the configuration, builds the application, listens on the port, and logs one
       line with the address and whether the LLM is available. The only file that may `console.log`.
 
 Verify: `npm run typecheck` and `npm test` are green; the print guard is silent
