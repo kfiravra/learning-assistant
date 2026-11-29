@@ -3,7 +3,7 @@
 Done: the five phases are committed on `feat/delivery`, one commit each, with the fixes as commits of their
 own. The gate passed on 2026-11-29 (the section "Done when"): `npm run check`, `npm run e2e` and
 `npm run test:live` are green, in a fresh clone without a key and without the network for the first two.
-By Kfir's word the branch is pushed and a pull request to `main` is open; the merge is his.
+By Kfir's word the branch is pushed and its pull request to `main` is number 4; the merge is his.
 ## Next
 1. Kfir: read "Done when" and the tables of "The review", decide on the warnings that were left, and merge.
 2. Kfir: bring sections 7, 9 and 15 of ARCHITECTURE.md up to the six prompt changes and the guard gap.
@@ -357,4 +357,4 @@ of the math guard that reads digits only (section 15), and the copy of `.env` in
   temporary folder is deleted; it never held the key.
 - 2026-11-29 the gate passed. Kfir's word for this session: push `feat/delivery` and open the pull request to
   `main` with `env -u GITHUB_TOKEN gh`; no merge.
-
+- 2026-11-29 `feat/delivery` pushed; the pull request to `main` is number 4. Not merged.
