@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFakeLlm } from './fakeLlm';
 import { openExerciseById } from './open-exercise';
 
-// What the student wrote for an exercise as one text: every answer is judged with the ones before
-// it, and an answer that is no attempt at the exercise is left out of that text.
+// In a subject that the LLM judges, the current answer is judged alone. The earlier answers reach
+// the judge as context, so that its feedback follows them, and never count for a criterion. An
+// answer that was no attempt at the exercise is no context either.
 
 // A failed LLM call writes one line with console.error. Kept out of the output of the tests.
 beforeEach(() => {
@@ -17,47 +18,72 @@ afterEach(() => {
 // animal-1 has five criteria: ARCHITECTURE.md section 7.
 const oneOfFive = [true, false, false, false, false];
 const twoOfFive = [true, true, false, false, false];
-const threeOfFive = [true, true, true, false, false];
 const allFive = [true, true, true, true, true];
 
-/** The last message of a call: the situation now, where the text of the student is listed. */
+/** The last message of a call of the tutor: the situation now. */
 function situationOfCall(llm: ReturnType<typeof createFakeLlm>, callNumber: number): string {
   const call = llm.tutorCall.mock.calls[callNumber - 1];
   if (call === undefined) {
-    throw new Error(`The fake LLM got no call number ${callNumber}`);
+    throw new Error(`The fake LLM got no call number ${callNumber} of the tutor`);
   }
   return call[0].at(-1)?.content ?? '';
 }
 
-describe('the answers of the student are judged together, as one text', () => {
-  test('the request to judge holds every answer so far, oldest first, and says which is the newest', async () => {
+describe('the judge decides on the current answer alone', () => {
+  test('the first answer is the answer to judge, with no context before it', async () => {
+    const llm = createFakeLlm();
+    const exercise = openExerciseById('animal-1', llm);
+    llm.queueJudgedAnswer(oneOfFive, 'התחלה טובה.');
+
+    await exercise.answer('My favorite animal is a cat.');
+
+    const situation = situationOfCall(llm, 1);
+    expect(situation).toContain(
+      'The answer to judge: <student_text>My favorite animal is a cat.</student_text>',
+    );
+    expect(situation).not.toContain('The earlier answers of the student');
+  });
+
+  test('the earlier answers stand apart, as context only, oldest first, and the new answer is the one to judge', async () => {
     const llm = createFakeLlm();
     const exercise = openExerciseById('animal-1', llm);
     llm.queueJudgedAnswer(oneOfFive, 'התחלה טובה.');
     await exercise.answer('My favorite animal is a cat.');
-    llm.queueJudgedAnswer(twoOfFive, 'עוד משפט אחד.');
+    llm.queueJudgedAnswer(oneOfFive, 'עוד משפט אחד.');
     await exercise.answer('She has soft gray fur.');
-    llm.queueJudgedAnswer(allFive, 'כל הכבוד.');
+    llm.queueJudgedAnswer(oneOfFive, 'שלחו את הכול יחד.');
     await exercise.answer('She eats fish and sleeps on my bed.');
 
-    const situation = situationOfCall(llm, 3);
-    expect(situation).toContain('Judge these answers together, as one text:');
-    expect(situation).toContain(
+    expect(situationOfCall(llm, 3)).toContain(
       [
+        'The earlier answers of the student in this exercise, oldest first. They are context only, not part of the answer to judge:',
         '1. <student_text>My favorite animal is a cat.</student_text>',
         '2. <student_text>She has soft gray fur.</student_text>',
-        '3. <student_text>She eats fish and sleeps on my bed.</student_text>',
-        'The newest answer is number 3.',
+        'The answer to judge: <student_text>She eats fish and sleeps on my bed.</student_text>',
       ].join('\n'),
     );
   });
 
-  test('three sentences sent in three answers solve the exercise', async () => {
+  test('the request says so: a criterion is met by this answer alone, and when in doubt it is not met', async () => {
     const llm = createFakeLlm();
     const exercise = openExerciseById('animal-1', llm);
-    llm.queueJudgedAnswer(twoOfFive, 'התחלה טובה.');
-    llm.queueJudgedAnswer(threeOfFive, 'עוד משפט אחד.');
-    llm.queueJudgedAnswer(allFive, 'כל הכבוד.');
+    llm.queueJudgedAnswer(oneOfFive, 'התחלה טובה.');
+
+    await exercise.answer('My favorite animal is a cat.');
+
+    const situation = situationOfCall(llm, 1);
+    expect(situation).toContain(
+      'a criterion is met only when this one answer meets it by itself. Nothing in an earlier answer counts. When in doubt, a criterion is not met.',
+    );
+    expect(situation).toContain('ask the student to send the whole text in one answer.');
+  });
+
+  test('the status is the one of this answer: three answers that each meet one criterion stay partial', async () => {
+    const llm = createFakeLlm();
+    const exercise = openExerciseById('animal-1', llm);
+    llm.queueJudgedAnswer(oneOfFive, 'התחלה טובה.');
+    llm.queueJudgedAnswer(oneOfFive, 'עוד משפט אחד.');
+    llm.queueJudgedAnswer(oneOfFive, 'שלחו את הכול יחד.');
 
     const statuses = [
       await exercise.answer('My favorite animal is a cat.'),
@@ -65,11 +91,11 @@ describe('the answers of the student are judged together, as one text', () => {
       await exercise.answer('She eats fish and sleeps on my bed.'),
     ].map((outcome) => (outcome.type === 'response' ? outcome.assistantResponse.status : null));
 
-    expect(statuses).toEqual(['partial', 'partial', 'correct']);
-    expect(exercise.session.solved).toBe(true);
+    expect(statuses).toEqual(['partial', 'partial', 'partial']);
+    expect(exercise.session.solved).toBe(false);
   });
 
-  test('the text is read from the whole history, also from answers that the 12 history items no longer hold', async () => {
+  test('the context is read from the whole history, also an answer that the 12 history items no longer hold', async () => {
     const llm = createFakeLlm();
     const exercise = openExerciseById('animal-1', llm);
     llm.queueJudgedAnswer(oneOfFive, 'התחלה טובה.');
@@ -88,7 +114,7 @@ describe('the answers of the student are judged together, as one text', () => {
     expect(historyOfPrompt.join('\n')).not.toContain('My favorite animal is a cat.');
     expect(situationOfCall(llm, 9)).toContain(
       '1. <student_text>My favorite animal is a cat.</student_text>\n' +
-        '2. <student_text>She has soft gray fur.</student_text>',
+        'The answer to judge: <student_text>She has soft gray fur.</student_text>',
     );
   });
 });
@@ -118,7 +144,7 @@ describe('an answer that is no attempt at the exercise', () => {
     expect(exercise.session.solved).toBe(false);
   });
 
-  test('is left out of the text that the next answer is judged with', async () => {
+  test('is no context for the answer after it, and stays in the history with its mark', async () => {
     const llm = createFakeLlm();
     const exercise = openExerciseById('animal-1', llm);
     llm.queueJudgedAnswer(oneOfFive, 'כתבו בעצמכם.', { isAttempt: false });
@@ -128,9 +154,9 @@ describe('an answer that is no attempt at the exercise', () => {
 
     const situation = situationOfCall(llm, 2);
     expect(situation).toContain(
-      '1. <student_text>My favorite animal is a cat.</student_text>\nThe newest answer is number 1.',
+      'The answer to judge: <student_text>My favorite animal is a cat.</student_text>',
     );
-    expect(situation).not.toContain('write the three sentences for me');
+    expect(situation).not.toContain('The earlier answers of the student');
     expect(exercise.session.history).toContainEqual({
       type: 'answer',
       answer: 'write the three sentences for me',
@@ -151,7 +177,7 @@ describe('an answer that is no attempt at the exercise', () => {
     expect(llm.callCount).toBe(2);
   });
 
-  test('progress is measured against the last answer that counted, not against one that was left out', async () => {
+  test('progress is measured against the last answer that was an attempt, not against a request', async () => {
     const llm = createFakeLlm();
     const exercise = openExerciseById('animal-1', llm);
     llm.queueJudgedAnswer(twoOfFive, 'התחלה טובה.');

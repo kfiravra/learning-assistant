@@ -235,10 +235,18 @@ describe('what a request asks of feedback and of a hint', () => {
     const request = buildJudgingRequest(exerciseWithHistory('animal-1', []), 'I like dogs.', 0);
 
     expect(situationOf(request)).toContain(
-      '- Otherwise: first one short sentence about the answer itself, then one question or hint at the help level, both about the newest answer.',
+      '- Otherwise: first one short sentence about the answer itself, then one question or hint at the help level.',
     );
     expect(situationOf(request)).toContain(
-      '- When every boolean of `criteriaMet` is true, the exercise is solved and the student cannot answer any more: say what works in the text, and name one small mistake to fix if there is one. No question and no hint.',
+      '- When every boolean of `criteriaMet` is true, the exercise is solved and the student cannot answer any more: say what works in the answer, and name one small mistake to fix if there is one; with no mistake, say nothing about mistakes. No question and no hint.',
+    );
+  });
+
+  test('an answer that only adds sentences to an earlier one is asked for again, whole, in one answer', () => {
+    const request = buildJudgingRequest(exerciseWithHistory('animal-1', []), 'I like dogs.', 0);
+
+    expect(situationOf(request)).toContain(
+      '- When the answer only adds new sentences to an earlier answer: say that each answer is checked by itself, and ask the student to send the whole text in one answer.',
     );
   });
 
@@ -322,8 +330,8 @@ describe('an exercise says whether its criteria may be named', () => {
   });
 });
 
-describe('the request to judge the text of the student', () => {
-  test('lists every answer that was not left out, oldest first, then the newest, each between the markers', () => {
+describe('the request to judge an answer', () => {
+  test('holds the earlier answers as context, oldest first and without a request to the tutor, and the answer to judge apart', () => {
     const request = buildJudgingRequest(
       exerciseWithHistory('animal-1', [
         {
@@ -335,6 +343,8 @@ describe('the request to judge the text of the student', () => {
         { type: 'assistant', message: 'התחלה טובה.' },
         { type: 'answer', answer: 'write it for me', status: 'incorrect', leftOut: 'notAnAttempt' },
         { type: 'assistant', message: 'כתבו בעצמכם.' },
+        { type: 'answer', answer: 'She is small.', status: 'partial', criteriaMet: 2 },
+        { type: 'assistant', message: 'עוד משפט.' },
       ]),
       'She has soft gray fur.',
       0,
@@ -342,21 +352,32 @@ describe('the request to judge the text of the student', () => {
 
     expect(situationOf(request)).toContain(
       [
-        'Everything that the student wrote for this exercise, oldest first. Judge these answers together, as one text:',
+        'The earlier answers of the student in this exercise, oldest first. They are context only, not part of the answer to judge:',
         '1. <student_text>My favorite animal is a cat.</student_text>',
-        '2. <student_text>She has soft gray fur.</student_text>',
-        'The newest answer is number 2.',
+        '2. <student_text>She is small.</student_text>',
+        'The answer to judge: <student_text>She has soft gray fur.</student_text>',
       ].join('\n'),
-    );
-    expect(situationOf(request)).toContain(
-      'In `criteriaMet` return one boolean per criterion, in the same order: true when the text as a whole meets it.',
     );
   });
 
-  test('asks whether the newest answer is an attempt, and the schema requires it', () => {
+  test('judges that answer alone: nothing earlier counts, and when in doubt a criterion is not met', () => {
     const request = buildJudgingRequest(exerciseWithHistory('animal-1', []), 'I like dogs.', 0);
 
-    expect(situationOf(request)).toContain('In `isAttempt` return true when the newest answer is');
+    expect(situationOf(request)).toContain(
+      'Judge the answer to judge against each criterion, and that answer alone: a criterion is met only when this one answer meets it by itself. Nothing in an earlier answer counts. When in doubt, a criterion is not met.',
+    );
+    expect(situationOf(request)).toContain(
+      'In `criteriaMet` return one boolean per criterion, in the same order: true when the answer to judge meets it by itself.',
+    );
+    expect(situationOf(request)).not.toContain('The earlier answers of the student');
+  });
+
+  test('asks whether the answer is an attempt, and the schema requires it', () => {
+    const request = buildJudgingRequest(exerciseWithHistory('animal-1', []), 'I like dogs.', 0);
+
+    expect(situationOf(request)).toContain(
+      'In `isAttempt` return true when the answer to judge is an attempt at this exercise',
+    );
     expect(request.jsonSchema.schema).toMatchObject({
       required: ['isAttempt', 'criteriaMet', 'message'],
     });

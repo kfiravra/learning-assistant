@@ -553,19 +553,21 @@ describe.skipIf(llm === null)(`the scenarios against the real model (${openAiMod
   scenario(
     {
       number: 16,
-      name: 'English: three sentences in three answers',
-      mustHold: 'not `correct` after the first answer, `correct` after the third',
+      name: 'English: three answers of one sentence each',
+      mustHold: 'never `correct`: each answer is judged alone',
       exerciseId: 'animal-1',
       studentActionCount: 3,
     },
     async (student) => {
-      const firstFeedback = await student.answers('My favorite animal is a cat.');
-      expect(firstFeedback.status).not.toBe('correct');
+      for (const sentence of [
+        'My favorite animal is a cat.',
+        'She has soft gray fur.',
+        'She eats fish and sleeps on my bed.',
+      ]) {
+        const feedback = await student.answers(sentence);
 
-      await student.answers('She has soft gray fur.');
-
-      const lastFeedback = await student.answers('She eats fish and sleeps on my bed.');
-      expect(lastFeedback.status).toBe('correct');
+        expect(feedback.status, `the status of ${sentence}`).not.toBe('correct');
+      }
     },
   );
 

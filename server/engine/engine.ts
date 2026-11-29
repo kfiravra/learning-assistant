@@ -82,9 +82,9 @@ function readScreening(json: unknown): Screening | null {
   return { appropriate: json.appropriate };
 }
 
-/** What the LLM returns when it judges the text of the student: one boolean per criterion, in their order. */
+/** What the LLM returns when it judges an answer: one boolean per criterion, in their order. */
 interface JudgedAnswer {
-  /** The newest answer is an attempt at the exercise, not a request, a question or other text. */
+  /** The answer is an attempt at the exercise, not a request, a question or other text. */
   isAttempt: boolean;
   criteriaMet: boolean[];
   message: string;
@@ -257,10 +257,10 @@ function statusOfJudgedAnswer(criteriaMet: number, criteriaCount: number): Statu
 }
 
 /**
- * How many criteria the text of the student met before this answer. No answer yet counts as 0, so
- * the first answer that meets a criterion is progress. An answer that was left out judged nothing.
+ * How many criteria the previous answer of the student met. No answer yet counts as 0, so the
+ * first answer that meets a criterion is progress. An answer that was no attempt is passed over.
  */
-function criteriaMetBeforeThisAnswer(session: Session): number {
+function criteriaMetByPreviousAnswer(session: Session): number {
   for (const historyItem of session.history.toReversed()) {
     if (historyItem.type === 'answer' && historyItem.leftOut === undefined) {
       return historyItem.criteriaMet ?? 0;
@@ -270,9 +270,9 @@ function criteriaMetBeforeThisAnswer(session: Session): number {
 }
 
 /**
- * An answer in a subject without `checkAnswer`: one call judges everything the student wrote for
- * the exercise against the criteria and returns a message, and code turns the judgement into a
- * status. `isAttempt` of the same call is acted on here, by code and for every subject.
+ * An answer in a subject without `checkAnswer`: one call judges this answer alone against the
+ * criteria, with the earlier answers as context, and returns a message. Code turns the judgement
+ * into a status. `isAttempt` of the same call is acted on here, by code and for every subject.
  */
 async function judgeAnswer(context: ActionContext, answer: string): Promise<AnswerResult> {
   const { exercise, session, llm } = context;
@@ -320,7 +320,7 @@ async function judgeAnswer(context: ActionContext, answer: string): Promise<Answ
           answersOfStudent(session, answer),
           askForMessageOnceMore,
         );
-  const madeProgress = criteriaMet > criteriaMetBeforeThisAnswer(session);
+  const madeProgress = criteriaMet > criteriaMetByPreviousAnswer(session);
   return accepted({ answer, status, criteriaMet }, madeProgress, message);
 }
 

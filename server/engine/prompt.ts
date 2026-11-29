@@ -104,7 +104,7 @@ const screeningSchema: LlmJsonSchema = {
 
 // Code acts on this boolean: the LLM only reads the text.
 const lineAboutAttempt =
-  'In `isAttempt` return true when the newest answer is an attempt at this exercise, even a poor one. ' +
+  'In `isAttempt` return true when the answer to judge is an attempt at this exercise, even a poor one. ' +
   'A request to you, a question, or text about something else is not an attempt.';
 
 /** The two parts of feedback on an answer: the rule of `tutor-rules.md`, said again where the feedback is asked for. */
@@ -177,10 +177,11 @@ function listCriteria(criteria: string[]): string {
 }
 
 /**
- * Everything that the student wrote for the exercise: every answer that was not left out, oldest
- * first. Read from the whole history of the session, not only from the items the prompt carries.
+ * The earlier answers of the student in the exercise, oldest first, without those that were no
+ * attempt at it. Read from the whole history of the session, not only from the items the prompt
+ * carries. They are context for the judge and never a part of the answer that is judged.
  */
-function answersOfTheText(history: readonly HistoryItem[]): string[] {
+function earlierAnswers(history: readonly HistoryItem[]): string[] {
   return history.flatMap((historyItem) =>
     historyItem.type === 'answer' && historyItem.leftOut === undefined ? [historyItem.answer] : [],
   );
@@ -246,8 +247,9 @@ export function buildFeedbackRequest(
 }
 
 /**
- * An answer that only the LLM can check. The LLM judges everything the student wrote for the
- * exercise as one text, so three sentences sent in three answers are three sentences.
+ * An answer that only the LLM can check. The LLM judges the current answer alone: the earlier
+ * answers are there as context, so that the feedback follows them, and never count for a criterion.
+ * Three sentences sent in three answers are three answers of one sentence.
  */
 export function buildJudgingRequest(
   exerciseInSession: ExerciseInSession,
@@ -256,23 +258,31 @@ export function buildJudgingRequest(
 ): LlmRequest {
   const { exercise, history } = exerciseInSession;
   const criteria = exercise.criteria ?? [];
-  const answers = [...answersOfTheText(history), answer];
+  const answersBefore = earlierAnswers(history);
+  const linesOfContext =
+    answersBefore.length === 0
+      ? []
+      : [
+          'The earlier answers of the student in this exercise, oldest first. They are context only, not part of the answer to judge:',
+          ...answersBefore.map(
+            (earlierAnswer, position) => `${position + 1}. ${betweenMarkers(earlierAnswer)}`,
+          ),
+        ];
   return {
     messages: buildMessages(exerciseInSession, [
-      'Everything that the student wrote for this exercise, oldest first. Judge these answers together, as one text:',
-      ...answers.map(
-        (answerOfText, position) => `${position + 1}. ${betweenMarkers(answerOfText)}`,
-      ),
-      `The newest answer is number ${answers.length}.`,
+      ...linesOfContext,
+      `The answer to judge: ${betweenMarkers(answer)}`,
       lineAboutAttempt,
+      'Judge the answer to judge against each criterion, and that answer alone: a criterion is met only when this one answer meets it by itself. Nothing in an earlier answer counts. When in doubt, a criterion is not met.',
       exercise.criteriaMayBeNamed === true
-        ? 'Judge the text against each criterion. The criteria of this exercise are no secret: when one is not met, tell the student plainly what is still missing, one thing per message.'
-        : 'Judge the text against each criterion. The criteria are for you only: never quote them and never say what they ask for.',
+        ? 'The criteria of this exercise are no secret: when one is not met, tell the student plainly what is still missing, one thing per message.'
+        : 'The criteria are for you only: never quote them and never say what they ask for.',
       listCriteria(criteria),
-      'In `criteriaMet` return one boolean per criterion, in the same order: true when the text as a whole meets it.',
+      'In `criteriaMet` return one boolean per criterion, in the same order: true when the answer to judge meets it by itself.',
       'Then write the feedback for the student in `message`. It depends on your own judgement:',
-      '- When every boolean of `criteriaMet` is true, the exercise is solved and the student cannot answer any more: say what works in the text, and name one small mistake to fix if there is one. No question and no hint.',
-      `- Otherwise: ${twoPartsOfFeedback}, both about the newest answer.`,
+      '- When every boolean of `criteriaMet` is true, the exercise is solved and the student cannot answer any more: say what works in the answer, and name one small mistake to fix if there is one; with no mistake, say nothing about mistakes. No question and no hint.',
+      '- When the answer only adds new sentences to an earlier answer: say that each answer is checked by itself, and ask the student to send the whole text in one answer.',
+      `- Otherwise: ${twoPartsOfFeedback}.`,
       describeHelpLevel(Math.max(helpLevel, lowestHelpLevelOfFeedback)),
     ]),
     jsonSchema: judgedAnswerSchema(criteria.length),

@@ -6,11 +6,11 @@ export const sessionLimit = 500;
 export interface AnswerInHistory {
   answer: string;
   status: StatusOfAcceptedAnswer;
-  /** Only when the LLM judged the answer: how many criteria the text of the student met with it. */
+  /** Only when the LLM judged the answer: how many criteria it met by itself. */
   criteriaMet?: number;
   /**
    * Set when the answer was no attempt at the exercise: a request to the tutor, a question. Such an
-   * answer stays in the history and is never judged with the others.
+   * answer stays in the history, is no context for the judge and is passed over when progress is measured.
    */
   leftOut?: 'notAnAttempt';
 }
