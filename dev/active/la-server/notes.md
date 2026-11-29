@@ -1,9 +1,31 @@
 # The server: subjects, engine, LLM, guard, sessions and the action route notes
 ## State
-Phases 1 and 2 are done and committed (the validator, the two guards, the sessions; 148 tests). Phase 3 is next.
+Phases 1 to 3 are done and committed (validator, guards, sessions, `llm.ts`, `prompt.ts`, the three subjects;
+165 tests). Phase 4, the engine, is next.
 ## Next
-1. Read the current OpenAI documentation (context7, else the web and the installed type files) and write the
-   choices under `## OpenAI choices
+1. `tests/server/fakeLlm.ts`, then `tests/server/engine.test.ts` one failing test at a time with
+   `server/engine/engine.ts` (`handleAction`).
+2. Verify, then the commit of phase 4.
+3. Phase 5: the routes in `server/app.ts`, `server/index.ts`, `tests/server/api.test.ts`.
+## Blockers
+(none)
+## What task 1 left (read at the gate of phase 1)
+- `shared/api.ts` is section 6 to the letter: the five fields of `PublicExercise`, the two shapes of
+  `StudentAction`, `AssistantResponse`, the four statuses and null, the six error codes. It also has
+  `HealthResponse` and `ErrorResponse`.
+- `server/app.ts` exports `createApp({ llmAvailable })`: `express.json()`, the health route, `not_found` for any
+  other `/api` path, the client build, the fallback `'/{*splat}'` with `root`, the error handler. Phase 5 changes
+  what the function is given (the LLM or `null`) and keeps the rest.
+- `server/config.ts` already exports `openAiApiKey` (null without a key), `openAiModel` (default `gpt-6-luna`),
+  `port` and `llmTimeoutMs`. `.env.example` names no model. Phase 3 checks the default against the documentation.
+- `tests/server/api.test.ts` exists with three tests (the health twice, `not_found`). Phase 5 extends it.
+- The package is ESM (`"type": "module"`), imports carry no extension (`moduleResolution: bundler`), and
+  `import.meta.dirname` is used for paths. `npm test` is `vitest run --dir tests/server`; there is no Vitest
+  configuration file. The type check includes `server`, `shared` and `tests`.
+- `git config`: the name, the email and `core.hooksPath` are set.
+## Last reviewed
+(none)
+## OpenAI choices
 Read on 2026-11-29 through the context7 MCP server (library `/websites/developers_openai_api`, which serves
 developers.openai.com) and in the installed package, `openai` 7.65.0, whose type files decide the signatures.
 
@@ -74,3 +96,20 @@ developers.openai.com) and in the installed package, `openai` 7.65.0, whose type
   answered. `recordAnswer` is told `madeProgress` by the engine; an answer that the LLM judged keeps its
   `criteriaMet` in the history, which is how the next answer is compared with it. The key of a session is
   `JSON.stringify([sessionId, exerciseId])`. `createSessions()` returns `{ sessionOf(sessionId, exerciseId) }`.
+- 2026-11-29 phase 3. context7 connected and served developers.openai.com; the choices are in the section on
+  OpenAI above. `server/config.ts` needed no change: task 1 wrote it with `gpt-6-luna`, which is the model the
+  documentation names for the lowest cost and latency. `createLlm({ apiKey, model, timeoutMs })` takes its
+  values as arguments and reads no environment variable.
+- 2026-11-29 phase 3, the prompt. The markers are `<student_text>` and `</student_text>`; a marker typed by a
+  student is removed, in any case of letters, until none is left. The history goes in as one message per item:
+  an answer and a help click as `user`, an assistant message as `assistant`. The situation is the last `user`
+  message. The added line of the second call is one more `system` message at the end. A hint in a subject with
+  criteria also gets the criteria, marked "for you only": without them the hint and the judging would not
+  agree on what a full answer needs. In the judging request too the LLM is told never to quote the criteria:
+  in science they are the explanation itself, and science has no guard.
+- 2026-11-29 for Kfir, not done: a failed LLM call is logged nowhere, because an error of the API can carry part
+  of the key in its text. With a wrong key the health says `llm: true` and every action that needs the LLM
+  answers 503 in silence. A line with the name and the http status of the error only would be safe.
+- 2026-11-29 a slip of this session: the commit of phase 3 (815e6d5) carries a `notes.md` that lost the sections
+  from Blockers to Last reviewed, because a script that replaced the section on OpenAI matched the name of
+  that section inside the Next list. Restored from 3ebd20e in a commit of its own; nothing else was touched.
