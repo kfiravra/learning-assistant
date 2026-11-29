@@ -216,9 +216,9 @@ Commit: `feat(server): the LLM interface, the prompts and the subjects`, with `-
 
 ### Phase 4: the engine (test-first)
 
-- [ ] `tests/server/fakeLlm.ts`: an object that implements the interface of `llm.ts`, built on `vi.fn()`, so a
+- [x] `tests/server/fakeLlm.ts`: an object that implements the interface of `llm.ts`, built on `vi.fn()`, so a
       test can queue responses, make a call fail, and read what text reached it.
-- [ ] `tests/server/engine.test.ts`, one failing test at a time, then `server/engine/engine.ts`
+- [x] `tests/server/engine.test.ts`, one failing test at a time, then `server/engine/engine.ts`
       (`handleAction`). The tests of section 14:
       - a correct answer and a correct step make no LLM call (and get the two fixed messages);
       - the status, the guidelines and the history reach the LLM as text, and the solution does not (the math
@@ -229,7 +229,7 @@ Commit: `feat(server): the LLM interface, the prompts and the subjects`, with `-
       - a failing LLM gives the fixed message in math (`incorrect` and `unclear` each have their own) and
         `assistant_unavailable` in the other subjects;
       - an action on a solved exercise is refused.
-- [ ] The tests that the Decisions add: a help click raises the level and the hint is asked at that level; a
+- [x] The tests that the Decisions add: a help click raises the level and the hint is asked at that level; a
       fourth help click stays at 3; a failed help click is `assistant_unavailable` and leaves the level and the
       history as they were; `null` instead of an LLM behaves like a failing one; JSON in the wrong shape (no
       `message`, the wrong number of booleans) is a failed call; a `correct` judged answer returns the message
@@ -238,9 +238,9 @@ Commit: `feat(server): the LLM interface, the prompts and the subjects`, with `-
       LLM as one the system could not check, not as a wrong one; the student's text reaches the
       LLM between the markers, and a marker typed by the student is removed; a subject without
       `revealsSolution` gets no second call.
-- [ ] The five fixed messages of section 8 are constants in one place in `engine.ts`, copied from the
+- [x] The five fixed messages of section 8 are constants in one place in `engine.ts`, copied from the
       architecture, not retyped.
-- [ ] The engine reads a subject only through the fields of `Subject`: no `if` on a subject id or an exercise
+- [x] The engine reads a subject only through the fields of `Subject`: no `if` on a subject id or an exercise
       id. The tests may build a small subject of their own to show it.
 
 Verify: `npm run typecheck` and `npm test`

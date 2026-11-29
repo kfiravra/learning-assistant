@@ -1,12 +1,11 @@
 # The server: subjects, engine, LLM, guard, sessions and the action route notes
 ## State
-Phases 1 to 3 are done and committed (validator, guards, sessions, `llm.ts`, `prompt.ts`, the three subjects;
-165 tests). Phase 4, the engine, is next.
+Phases 1 to 4 are done and committed (validator, guards, sessions, LLM, prompt, subjects, engine; 224 tests).
+Phase 5, the routes, is next and is the last.
 ## Next
-1. `tests/server/fakeLlm.ts`, then `tests/server/engine.test.ts` one failing test at a time with
-   `server/engine/engine.ts` (`handleAction`).
-2. Verify, then the commit of phase 4.
-3. Phase 5: the routes in `server/app.ts`, `server/index.ts`, `tests/server/api.test.ts`.
+1. Read the table of errors in ARCHITECTURE.md section 6.
+2. `tests/server/api.test.ts` with supertest, then `server/app.ts` and `server/index.ts`.
+3. The last pass of the plan, Verify, the commit of phase 5; then push and the pull request.
 ## Blockers
 (none)
 ## What task 1 left (read at the gate of phase 1)
@@ -113,3 +112,11 @@ developers.openai.com) and in the installed package, `openai` 7.65.0, whose type
 - 2026-11-29 a slip of this session: the commit of phase 3 (815e6d5) carries a `notes.md` that lost the sections
   from Blockers to Last reviewed, because a script that replaced the section on OpenAI matched the name of
   that section inside the Next list. Restored from 3ebd20e in a commit of its own; nothing else was touched.
+- 2026-11-29 phase 4. `handleAction({ subject, exercise, sessions, llm, action })` resolves to
+  `{ kind: 'response', assistantResponse }` or `{ kind: 'refusal', reason }`, where the reason is
+  `exercise_solved` or `assistant_unavailable`. An exercise with neither a validator nor a criterion throws: with
+  no criterion every answer would be correct. `subjects/index.ts` already refuses such an exercise at load, so
+  this is the second line. The fixed messages were compared with section 8 by a script: the five are equal.
+- 2026-11-29 phase 4, known and left: two actions of one session that run at the same time (a double click
+  while the LLM is thinking) both read the session before either records. Two help clicks then ask for the
+  same level and the level still rises twice. The client is expected to wait for the response.
