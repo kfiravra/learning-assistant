@@ -87,6 +87,23 @@ function readJudgedAnswer(json: unknown, criteriaCount: number): JudgedAnswer | 
 }
 
 /**
+ * The one line that the server logs for a failed call: the class name of the error and its http
+ * status. Never its message and never the error itself: the API quotes the key in the text of a
+ * 401, and the error of the SDK holds the request. An error of the connection has no status.
+ */
+function describeFailedCall(thrown: unknown): string {
+  const className = thrown instanceof Error ? thrown.constructor.name : typeof thrown;
+  const hasHttpStatus =
+    typeof thrown === 'object' &&
+    thrown !== null &&
+    'status' in thrown &&
+    typeof thrown.status === 'number';
+  return hasHttpStatus
+    ? `The LLM call failed: ${className} ${thrown.status}`
+    : `The LLM call failed: ${className}, no http status`;
+}
+
+/**
  * One call. null is the one failure path: no key, a rejected call (a timeout, an API error), or
  * JSON in the wrong shape.
  */
@@ -101,7 +118,9 @@ async function askLlm<Answer>(
   let json: unknown;
   try {
     json = await llm.generateJson(request.messages, request.jsonSchema);
-  } catch {
+  } catch (thrown) {
+    // The student gets a fixed message or a 503 either way, so this line is the only trace.
+    console.error(describeFailedCall(thrown));
     return null;
   }
   return readAnswer(json);

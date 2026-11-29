@@ -37,9 +37,9 @@ export function createFakeLlm() {
       generateJson.mockResolvedValueOnce(json);
     },
 
-    /** The next call rejects, like a timeout or an API error. */
-    queueFailure(): void {
-      generateJson.mockRejectedValueOnce(new Error('The fake LLM was told to fail'));
+    /** The next call rejects, like a timeout or an API error; with this error when one is given. */
+    queueFailure(error: unknown = new Error('The fake LLM was told to fail')): void {
+      generateJson.mockRejectedValueOnce(error);
     },
 
     get callCount(): number {

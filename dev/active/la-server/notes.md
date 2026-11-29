@@ -1,8 +1,9 @@
 # The server: subjects, engine, LLM, guard, sessions and the action route notes
 ## State
-Done: the five phases are committed, one commit each, and the plan is fully ticked. `npm run typecheck` and
-`npm test` (259 tests, no network, no key) are green. What follows this commit is the push of `feat/server` and
-the pull request to `main`, which Kfir merges.
+Done: the five phases are committed, one commit each, and the plan is fully ticked. After the plan, by Kfir's
+word, one addition: a failed LLM call writes one line with `console.error`. `npm run typecheck` and `npm test`
+(266 tests, no network, no key) are green. `feat/server` is pushed and its pull request to `main` is number 3;
+Kfir merges it.
 ## Next
 1. Kfir reviews and merges the pull request of `feat/server`.
 2. Task 4 (`la-delivery`) starts when this task and the client task are both on `main`.
@@ -37,6 +38,10 @@ the pull request to `main`, which Kfir merges.
 - What an E2E check can rely on without the LLM: in math a correct answer and a correct step get the fixed
   messages and make no call; `incorrect` and `unclear` get their fixed messages when the LLM fails; a message
   that reveals twice becomes the safe sentence. The five texts are `fixedMessages` in `server/engine/engine.ts`.
+- A failed call to the LLM writes one line to the output of the server, `The LLM call failed: <class> <status>`,
+  for example `AuthenticationError 401`, `RateLimitError 429`, or `APIConnectionTimeoutError, no http status`. A
+  response that is not JSON is `SyntaxError, no http status`. JSON in the wrong shape is no error and writes
+  nothing. A test that makes the LLM fail gets this line in its output unless it spies on `console.error`.
 - The first real call to OpenAI is the live test: nothing in this task called the API. If it is refused for the
   schema, see the section on OpenAI above (`minItems` and `maxItems`); if it is slow, `reasoningEffort` in
   `llm.ts`.
@@ -148,3 +153,11 @@ developers.openai.com) and in the installed package, `openai` 7.65.0, whose type
   and no cast with `as`; `process.env` is read in `config.ts` only. The server was also started once from
   `server/index.ts` on port 3987 (not 3000), without a key and with a placeholder key: the health, the list of
   exercises, a step, a solved exercise, 409, 400 and 503 answered as the tests say. No call to OpenAI was made.
+- 2026-11-29 after the plan, asked for by Kfir: a failed LLM call is logged. `askLlm` in `engine.ts` writes one
+  line with `console.error`: the class name of the error and its http status, never its message and never the
+  error itself. It is in the engine and not in `llm.ts` because the catch of the engine is the one place where
+  a call fails, and the fake LLM of the tests can reach it. The class name is `constructor.name`: the errors of
+  the `openai` package all have the `name` "Error" (read from the installed 7.65.0 by a script, no call made).
+  What is thrown and is no `Error` is named by its type only. The tests throw an error whose message and
+  headers hold a made-up key, and check that no four characters of it reach the line. This is the second use of
+  `console.error` in the server, next to the error handler of `app.ts`. It closes the open point of phase 3.

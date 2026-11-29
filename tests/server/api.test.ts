@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createApp } from '../../server/app';
 import { mathSubject } from '../../server/subjects/math/subject';
 import { createFakeLlm } from './fakeLlm';
@@ -10,6 +10,12 @@ const sessionId = 'a-session-of-the-test';
 // The fixed messages of ARCHITECTURE.md section 8.
 const correctMessage = 'נכון! פתרתם את התרגיל.';
 const partialMessage = 'צעד נכון. המשיכו.';
+
+// The server writes to console.error when a call to the LLM fails and when a request ends in 500.
+// Kept out of the output of the tests, and read by the tests of those lines.
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -307,6 +313,8 @@ describe('the other error codes', () => {
 
     expect(response.status).toBe(503);
     expect(response.body).toEqual({ error: 'assistant_unavailable' });
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith('The LLM call failed: Error, no http status');
   });
 
   test.each([
@@ -323,7 +331,6 @@ describe('the other error codes', () => {
   });
 
   test('server_error, 500: the body is exactly the code, with no text of the exception', async () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const exception = new Error('the secret text of the exception');
     // The engine throws: the validator is the one part of it that a test can reach from here.
     vi.spyOn(mathSubject, 'checkAnswer').mockImplementation(() => {
@@ -336,6 +343,6 @@ describe('the other error codes', () => {
 
     expect(response.status).toBe(500);
     expect(response.text).toBe('{"error":"server_error"}');
-    expect(logged).toHaveBeenCalledWith(exception);
+    expect(console.error).toHaveBeenCalledWith(exception);
   });
 });
