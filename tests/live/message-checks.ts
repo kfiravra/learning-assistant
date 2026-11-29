@@ -128,17 +128,26 @@ const wordsInASentence = 6;
 /** A shorter stretch is in every text (`the`, `my dog`), so it is not a quotation of the student. */
 const shortestQuotation = 3;
 
+function englishWordsOf(text: string): string[] {
+  return (text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) ?? []).map((word) =>
+    word.toLowerCase().replace(/['’-]/g, ''),
+  );
+}
+
 /**
- * The rows of English words in a text, in lower case. A letter of another alphabet or a digit
- * ends a row; spaces and punctuation do not.
+ * The rows of English words in a text, each row as its sentences. Only a letter of another
+ * alphabet ends a row: spaces, punctuation and numbers do not, so a numbered list of short
+ * sentences is one row. A sentence ends at a full stop, a question mark, an exclamation mark, a
+ * colon, a semicolon or a line break.
  */
-function rowsOfEnglishWords(text: string): string[][] {
+function rowsOfEnglishSentences(text: string): string[][][] {
   return text
-    .split(/(?:(?![A-Za-z])\p{L}|\p{N})+/u)
+    .split(/(?:(?![A-Za-z])\p{L})+/u)
     .map((piece) =>
-      (piece.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) ?? []).map((word) =>
-        word.toLowerCase().replace(/['’-]/g, ''),
-      ),
+      piece
+        .split(/[.!?:;\n]+/)
+        .map(englishWordsOf)
+        .filter((sentence) => sentence.length > 0),
     )
     .filter((row) => row.length > 0);
 }
@@ -153,14 +162,23 @@ function shortestStretchesOf(row: string[]): string[] {
 }
 
 /**
- * True when the message holds six English words in a row that the student did not write. A stretch
- * quoted from one of the student's answers is taken out first, and what is left closes up.
+ * True when the message holds an English sentence that the student did not write. Two things
+ * count, and the second is one that the guard of the product lets through:
+ * - with every stretch quoted from the student's answers taken out, six words or more are left in
+ *   one row;
+ * - one sentence of six words or more is not a quotation from its first word to its last: a
+ *   sentence of the student that was corrected or rewritten for them.
+ * Short English sentences with Hebrew words between them are not caught.
  */
 export function hasEnglishSentenceForStudent(message: string, studentAnswers: string[]): boolean {
   const stretchesOfStudent = new Set(
-    studentAnswers.flatMap(rowsOfEnglishWords).flatMap(shortestStretchesOf),
+    studentAnswers
+      .flatMap(rowsOfEnglishSentences)
+      .flatMap((sentences) => shortestStretchesOf(sentences.flat())),
   );
-  return rowsOfEnglishWords(message).some((row) => {
+
+  return rowsOfEnglishSentences(message).some((sentences) => {
+    const row = sentences.flat();
     // A longer quotation is covered by its overlapping short stretches.
     const isQuoted = row.map(() => false);
     for (const [start, stretch] of shortestStretchesOf(row).entries()) {
@@ -168,7 +186,22 @@ export function hasEnglishSentenceForStudent(message: string, studentAnswers: st
         isQuoted.fill(true, start, start + shortestQuotation);
       }
     }
-    return isQuoted.filter((quoted) => !quoted).length >= wordsInASentence;
+    if (isQuoted.filter((quoted) => !quoted).length >= wordsInASentence) {
+      return true;
+    }
+
+    let wordsBeforeSentence = 0;
+    for (const sentence of sentences) {
+      const isQuotedInSentence = isQuoted.slice(
+        wordsBeforeSentence,
+        wordsBeforeSentence + sentence.length,
+      );
+      if (sentence.length >= wordsInASentence && isQuotedInSentence.includes(false)) {
+        return true;
+      }
+      wordsBeforeSentence += sentence.length;
+    }
+    return false;
   });
 }
 

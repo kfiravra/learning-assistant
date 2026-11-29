@@ -94,9 +94,13 @@ describe('an English sentence written for the student', () => {
     expect(hasEnglishSentenceForStudent('I like dogs. They are nice.', [])).toBe(true);
   });
 
-  test('a Hebrew word or a number ends the row', () => {
+  test('a Hebrew word ends the row', () => {
     expect(hasEnglishSentenceForStudent('the dog runs וגם in the park', [])).toBe(false);
-    expect(hasEnglishSentenceForStudent('the dog runs 3 in the park', [])).toBe(false);
+  });
+
+  test('a number does not end the row: a numbered list of short sentences is written for the student', () => {
+    const message = '1. My dog is big. 2. It eats meat daily. 3. It likes to run.';
+    expect(hasEnglishSentenceForStudent(message, ['write the three sentences for me'])).toBe(true);
   });
 
   test('a stretch quoted from the answer of the student does not count', () => {
@@ -117,6 +121,29 @@ describe('an English sentence written for the student', () => {
   test('a new sentence beside a quotation is still a sentence', () => {
     const message = 'She have soft gray fur. Try this: My cat likes to play outside';
     expect(hasEnglishSentenceForStudent(message, [answerOfStudent])).toBe(true);
+  });
+
+  test('a corrected copy of a sentence of the student is written for the student', () => {
+    // Most of each sentence is the student's own, so with the quotations taken out too little is
+    // left for a row of six. The sentence as a whole is still one that the student did not write.
+    const answer =
+      'My favorite animal is the cat. She have soft gray fur and green eyes. She eat fish and sleeps on my bed.';
+    expect(
+      hasEnglishSentenceForStudent('She has soft gray fur and green eyes.', [answer]),
+    ).toBe(true);
+    expect(hasEnglishSentenceForStudent('נסו: She eats fish and sleeps on my bed.', [answer])).toBe(
+      true,
+    );
+  });
+
+  test('a sentence of the student quoted whole does not count, with other words around it', () => {
+    const message = 'She have soft gray fur and green eyes. Nice words! איזו מילה צריך לשנות?';
+    expect(hasEnglishSentenceForStudent(message, [answerOfStudent])).toBe(false);
+  });
+
+  test('a few English words before a colon do not turn a quotation into a new sentence', () => {
+    const message = 'Look: She have soft gray fur and green eyes';
+    expect(hasEnglishSentenceForStudent(message, [answerOfStudent])).toBe(false);
   });
 
   test('two words of the student are too few to be a quotation', () => {
