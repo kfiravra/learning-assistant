@@ -160,13 +160,13 @@ Commit: `feat(server): the math validator and the two guards`, with `-- server t
 
 ### Phase 2: the sessions and the help level (test-first)
 
-- [ ] `tests/server/session.test.ts`, then `server/engine/session.ts`. The tests of section 14: a new session is
+- [x] `tests/server/session.test.ts`, then `server/engine/session.ts`. The tests of section 14: a new session is
       at level 0; each help click raises it; it stops at 3; progress resets it; two exercises of one student
       have two sessions. And: the same two ids give the same session again; with 501 sessions the first one is
       gone and the second is still there.
-- [ ] A session holds the history, the help level and whether the exercise is solved. The key is the session id
+- [x] A session holds the history, the help level and whether the exercise is solved. The key is the session id
       and the exercise id together, built so that two different pairs can never give one key.
-- [ ] The limits are named constants in this file: 3 (the highest help level), 500 (sessions). The help level
+- [x] The limits are named constants in this file: 3 (the highest help level), 500 (sessions). The help level
       changes here only: the engine calls a function of this file and never writes the number.
 
 Verify: `npm run typecheck` and `npm test`

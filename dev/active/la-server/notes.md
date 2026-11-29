@@ -1,10 +1,11 @@
 # The server: subjects, engine, LLM, guard, sessions and the action route notes
 ## State
-Phase 1 is done and committed (the validator and the two guards, 134 tests). Phase 2 is next.
+Phases 1 and 2 are done and committed (the validator, the two guards, the sessions; 148 tests). Phase 3 is next.
 ## Next
-1. `tests/server/session.test.ts`, then `server/engine/session.ts`.
-2. Verify, then the commit of phase 2.
-3. Phase 3 opens with the OpenAI documentation: nothing of `llm.ts` from memory.
+1. Read the current OpenAI documentation (context7, else the web and the installed type files) and write the
+   choices under `## OpenAI choices`. Nothing of `llm.ts` from memory.
+2. `llm.ts`, the tutor rules, the guidelines, the three subjects, `subjects/index.ts`, the content tests.
+3. `prompt.ts`, then Verify and the commit of phase 3.
 ## Blockers
 (none)
 ## What task 1 left (read at the gate of phase 1)
@@ -54,3 +55,9 @@ with its source and the date it was read)
   `revealsSolution` takes the exercise and the message only: it does not need the student's answers. The
   English guard also takes the typographic apostrophe `’` inside a word, since a model writes it; a stretch
   is quoted when it is part of any run of three or more words that stand in a row in one answer.
+- 2026-11-29 phase 2. A `Session` is a small class: its history, help level and solved mark are read through
+  getters and change only in `recordHelpClick` and `recordAnswer`, so the engine cannot write the number. The
+  engine asks `helpLevelAfterHelpClick()` for the level of the hint and records the click only when the LLM
+  answered. `recordAnswer` is told `madeProgress` by the engine; an answer that the LLM judged keeps its
+  `criteriaMet` in the history, which is how the next answer is compared with it. The key of a session is
+  `JSON.stringify([sessionId, exerciseId])`. `createSessions()` returns `{ sessionOf(sessionId, exerciseId) }`.
