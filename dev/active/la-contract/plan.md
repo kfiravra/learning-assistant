@@ -91,13 +91,13 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
 
 ### Phase 1: the install, the scripts and the contract
 
-- [ ] Start clean: `git status --short` shows only `dev/` and `ARCHITECTURE.md`; `node --version` is 22.12 or
+- [x] Start clean: `git status --short` shows only `dev/` and `ARCHITECTURE.md`; `node --version` is 22.12 or
       newer; nothing listens on 3000 or 4200; there is no `.env`.
-- [ ] `git diff ARCHITECTURE.md`: this task's hunks are the phrase of section 12 (`Angular 21 (LTS)`) and the
+- [x] `git diff ARCHITECTURE.md`: this task's hunks are the phrase of section 12 (`Angular 21 (LTS)`) and the
       list of section 16 (`concurrently`, Prettier). Any other hunk is not this task's (on 2026-11-29 other
       planning sessions changed sections 7 and 8): ask Kfir whether the commit of this phase carries it,
       because `git commit -- ARCHITECTURE.md` takes the whole file.
-- [ ] Write `package.json`:
+- [x] Write `package.json`:
 
   ```json
   {
@@ -149,7 +149,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] Write `tsconfig.json` (the server, `shared/` and the tests; the client has its own):
+- [x] Write `tsconfig.json` (the server, `shared/` and the tests; the client has its own):
 
   ```json
   {
@@ -170,7 +170,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] Write `.prettierrc` (what `ng new` generates, moved to the root):
+- [x] Write `.prettierrc` (what `ng new` generates, moved to the root):
 
   ```json
   {
@@ -187,9 +187,9 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] `.gitignore`: keep its four lines and add `client/dist/`, `client/.angular/`, `.playwright-mcp/`,
+- [x] `.gitignore`: keep its four lines and add `client/dist/`, `client/.angular/`, `.playwright-mcp/`,
       `test-results/` and `playwright-report/`.
-- [ ] Write `.env.example`:
+- [x] Write `.env.example`:
 
   ```
   # Copy this file to .env and put the key in it. .env is never committed.
@@ -201,12 +201,12 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   # LLM_TIMEOUT_MS=20000
   ```
 
-- [ ] `npm install`: it ends without `ERESOLVE` and without a crash, and writes `package-lock.json`. If it
+- [x] `npm install`: it ends without `ERESOLVE` and without a crash, and writes `package-lock.json`. If it
       does not, stop and ask: the dependency list is Kfir's.
-- [ ] `npx playwright install chromium` (Playwright 1.65.1 needs the builds `chromium-1255` and
+- [x] `npx playwright install chromium` (Playwright 1.65.1 needs the builds `chromium-1255` and
       `chromium_headless_shell-1255`; the cache of this machine has older ones). If it asks for system
       packages, stop and tell Kfir: `sudo` is denied here.
-- [ ] Write `shared/api.ts`, complete per section 6, types only:
+- [x] Write `shared/api.ts`, complete per section 6, types only:
 
   ```ts
   // Types only: the Angular bundle imports this file, so anything placed here can reach the browser.
@@ -252,7 +252,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] Write `playwright.config.ts`:
+- [x] Write `playwright.config.ts`:
 
   ```ts
   import { defineConfig, devices } from '@playwright/test';
@@ -271,7 +271,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   });
   ```
 
-- [ ] Read `shared/api.ts` once against the tables of section 6 below: every field, every status, every
+- [x] Read `shared/api.ts` once against the tables of section 6 below: every field, every status, every
       error code.
 
 Verify: `npm run typecheck` is green; `npm run` lists the eight scripts of section 13; `git check-ignore -v .env`
