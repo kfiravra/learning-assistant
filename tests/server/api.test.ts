@@ -330,6 +330,19 @@ describe('the other error codes', () => {
     expect(response.body).toEqual({ error: 'not_found' });
   });
 
+  test('an answer with a blocked word is answered 200 with the status `inappropriate`, also with no key', async () => {
+    const response = await request(createApp({ llm: null }))
+      .post('/api/exercises/animal-1/actions')
+      .send({ action: 'answer', sessionId, answer: 'my dog is an idiot' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      status: 'inappropriate',
+      message: 'בואו נשמור על שפה מכבדת. כתבו את התשובה שלכם לתרגיל.',
+      helpLevel: 0,
+    });
+  });
+
   test('server_error, 500: the body is exactly the code, with no text of the exception', async () => {
     const exception = new Error('the secret text of the exception');
     // The engine throws: the validator is the one part of it that a test can reach from here.

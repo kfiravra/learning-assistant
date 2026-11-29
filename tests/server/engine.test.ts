@@ -275,8 +275,8 @@ describe('the guard on a message of the LLM', () => {
       assistantResponse: { status: 'incorrect', message: 'מה תעשו לשני האגפים?' },
     });
     expect(llm.callCount).toBe(2);
-    const [messagesOfFirstCall, schemaOfFirstCall] = llm.generateJson.mock.calls[0];
-    const [messagesOfSecondCall, schemaOfSecondCall] = llm.generateJson.mock.calls[1];
+    const [messagesOfFirstCall, schemaOfFirstCall] = llm.tutorCall.mock.calls[0];
+    const [messagesOfSecondCall, schemaOfSecondCall] = llm.tutorCall.mock.calls[1];
     expect(messagesOfSecondCall).toHaveLength(messagesOfFirstCall.length + 1);
     expect(messagesOfSecondCall.slice(0, -1)).toEqual(messagesOfFirstCall);
     expect(messagesOfSecondCall.at(-1)?.content).toContain('gave the solution away');

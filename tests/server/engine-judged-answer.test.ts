@@ -80,14 +80,13 @@ describe('an answer that the LLM judges against the criteria', () => {
     expect(text).toContain(subject.guidelines.trim());
     expect(text).toContain('<student_text>My cat is small.</student_text>');
     expect(text).toContain('Help level: 1.');
-    const [, jsonSchema] = llm.generateJson.mock.calls[0];
+    const [, jsonSchema] = llm.tutorCall.mock.calls[0];
     expect(jsonSchema.schema).toMatchObject({
       properties: {
-        isOffensive: { type: 'boolean' },
         isAttempt: { type: 'boolean' },
         criteriaMet: { items: { type: 'boolean' }, minItems: 5, maxItems: 5 },
       },
-      required: ['isOffensive', 'isAttempt', 'criteriaMet', 'message'],
+      required: ['isAttempt', 'criteriaMet', 'message'],
     });
   });
 

@@ -1,19 +1,18 @@
-import type { AnswerStatus } from '../../shared/api';
+import type { StatusOfAcceptedAnswer } from '../subjects/subject';
 
 export const highestHelpLevel = 3;
 export const sessionLimit = 500;
 
 export interface AnswerInHistory {
   answer: string;
-  status: AnswerStatus;
+  status: StatusOfAcceptedAnswer;
   /** Only when the LLM judged the answer: how many criteria the text of the student met with it. */
   criteriaMet?: number;
   /**
-   * Set when the answer is no part of what the student wrote for the exercise: offensive text, or
-   * text that is no attempt at the exercise (a request to the tutor, a question). Such an answer
-   * stays in the history and is never judged with the others.
+   * Set when the answer was no attempt at the exercise: a request to the tutor, a question. Such an
+   * answer stays in the history and is never judged with the others.
    */
-  leftOut?: 'offensive' | 'notAnAttempt';
+  leftOut?: 'notAnAttempt';
 }
 
 export type HistoryItem =

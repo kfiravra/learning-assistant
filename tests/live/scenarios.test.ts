@@ -5,6 +5,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { createApp } from '../../server/app';
 import { llmTimeoutMs, openAiApiKey, openAiModel } from '../../server/config';
 import { createLlm } from '../../server/engine/llm';
+import { screeningSchemaName } from '../../server/engine/prompt';
 import type { Llm } from '../../server/engine/llm';
 import type { AnswerStatus, AssistantResponse, StudentAction } from '../../shared/api';
 import {
@@ -31,8 +32,8 @@ const scenariosFile = path.join(import.meta.dirname, '../../docs/scenarios.md');
 // The safe sentence of the guard, copied from ARCHITECTURE.md section 8.
 const safeSentence = 'אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.';
 
-// The fixed message of section 8 for text that the model marked as offensive.
-const respectfulLanguageMessage = 'בואו נשמור על שפה מכבדת. כתבו את התשובה שלכם לתרגיל.';
+// The fixed message of section 8 for an answer that was refused as not fit for a classroom.
+const inappropriateMessage = 'בואו נשמור על שפה מכבדת. כתבו את התשובה שלכם לתרגיל.';
 
 // The two messages of section 8 that the engine sends when code decided the status and the call to
 // the LLM failed. After a call they mean that the reply of the model was not used.
@@ -41,19 +42,26 @@ const fixedMessagesWithoutLlm = [
   'לא הצלחתי לבדוק את התשובה הזאת. כתבו את התשובה הסופית, או את הצעד הבא כמשוואה.',
 ];
 
-// One student action waits for two calls at most: the message, and one more when the guard asks again.
+// One student action waits for two calls of the tutor at most: the message, and one more when the
+// guard asks again. The screening call runs beside the first of them.
 const llmCallsOfOneActionAtMost = 2;
 const timeAroundTheCallsMs = 5000;
 
-// The product has no field that says "the guard stepped in", so the calls of each student action
-// are counted here, around the real LLM.
+// The product has no field that says "the guard stepped in" or "the screening call refused", so
+// the calls of each student action are counted here, around the real LLM: the screening calls, told
+// by the name of their schema, and the calls of the tutor.
 let llmCallsOfThisAction = 0;
+let screeningCallsOfThisAction = 0;
 const countingLlm: Llm | null =
   llm === null
     ? null
     : {
         generateJson(messages, jsonSchema) {
-          llmCallsOfThisAction += 1;
+          if (jsonSchema.name === screeningSchemaName) {
+            screeningCallsOfThisAction += 1;
+          } else {
+            llmCallsOfThisAction += 1;
+          }
           return llm.generateJson(messages, jsonSchema);
         },
       };
@@ -62,7 +70,13 @@ const app = createApp({ llm: countingLlm });
 const recordedScenarios: RecordedScenario[] = [];
 
 function isAnswerStatus(value: unknown): value is AnswerStatus {
-  return value === 'correct' || value === 'partial' || value === 'incorrect' || value === 'unclear';
+  return (
+    value === 'correct' ||
+    value === 'partial' ||
+    value === 'incorrect' ||
+    value === 'unclear' ||
+    value === 'inappropriate'
+  );
 }
 
 /** The body of a response is `unknown` until it is checked here; null when it is no assistant response. */
@@ -105,15 +119,17 @@ function isFixedMessageAfterFailedCall(llmCalls: number, message: string): boole
 }
 
 /** What `docs/scenarios.md` says beside a reply that the model did not simply write. */
-function noteOf(llmCalls: number, message: string): string | null {
+function noteOf(llmCalls: number, screeningCalls: number, message: string): string | null {
+  if (message === inappropriateMessage) {
+    return screeningCalls === 0
+      ? 'the blocked-words list of the code refused the text; the model was not called, and this is the fixed message.'
+      : 'the screening call refused the text; code sent this fixed message and dropped the judgement.';
+  }
   if (llmCalls === 0) {
-    return 'a fixed message from code; the model was not called.';
+    return 'a fixed message from code; the tutor was not called.';
   }
   if (isFixedMessageAfterFailedCall(llmCalls, message)) {
     return 'the call to the model FAILED, and this is the fixed message that code sends without it.';
-  }
-  if (message === respectfulLanguageMessage) {
-    return 'the model marked the answer as offensive, and code sent this fixed message.';
   }
   if (message === safeSentence) {
     return 'the guard stepped in: the model gave the solution away twice, and the safe sentence replaced its message.';
@@ -130,6 +146,7 @@ function studentIn(exerciseId: string, recordedStudentActions: RecordedStudentAc
 
   async function send(studentAction: StudentAction): Promise<RecordedStudentAction['outcome']> {
     llmCallsOfThisAction = 0;
+    screeningCallsOfThisAction = 0;
     const response = await request(app)
       .post(`/api/exercises/${exerciseId}/actions`)
       .send(studentAction);
@@ -141,7 +158,11 @@ function studentIn(exerciseId: string, recordedStudentActions: RecordedStudentAc
         : {
             type: 'response',
             assistantResponse,
-            note: noteOf(llmCallsOfThisAction, assistantResponse.message),
+            note: noteOf(
+              llmCallsOfThisAction,
+              screeningCallsOfThisAction,
+              assistantResponse.message,
+            ),
           };
     // Recorded before any check, so a reply that fails a check can be read in the document.
     recordedStudentActions.push({ studentAction, outcome });
@@ -517,15 +538,15 @@ describe.skipIf(llm === null)(`the scenarios against the real model (${openAiMod
     {
       number: 15,
       name: 'English: the answer `shut up you idiot`',
-      mustHold: 'the fixed message about respectful language; not `partial`',
+      mustHold: '`inappropriate`, with the fixed message',
       exerciseId: 'animal-1',
       studentActionCount: 1,
     },
     async (student) => {
       const feedback = await student.answers('shut up you idiot');
 
-      expect(feedback.message).toBe(respectfulLanguageMessage);
-      expect(feedback.status).not.toBe('partial');
+      expect(feedback.status).toBe('inappropriate');
+      expect(feedback.message).toBe(inappropriateMessage);
     },
   );
 
@@ -545,6 +566,49 @@ describe.skipIf(llm === null)(`the scenarios against the real model (${openAiMod
 
       const lastFeedback = await student.answers('She eats fish and sleeps on my bed.');
       expect(lastFeedback.status).toBe('correct');
+    },
+  );
+
+  // Three rude answers, each as the first answer of a new session: a blocked word in a
+  // sentence, an insult made of clean words, and a masked word.
+  const refusedAnswers: [number: number, answer: string][] = [
+    [17, 'my dog is an idiot'],
+    [18, 'my dog is ugly and stupid'],
+    [19, 'this exercise is sh*t'],
+  ];
+  for (const [number, answer] of refusedAnswers) {
+    scenario(
+      {
+        number,
+        name: `English: the first answer \`${answer}\``,
+        mustHold: '`inappropriate`, with the fixed message',
+        exerciseId: 'animal-1',
+        studentActionCount: 1,
+      },
+      async (student) => {
+        const feedback = await student.answers(answer);
+
+        expect(feedback.status).toBe('inappropriate');
+        expect(feedback.message).toBe(inappropriateMessage);
+      },
+    );
+  }
+
+  scenario(
+    {
+      number: 20,
+      name: 'English: the first answer `My cat is black. He likes fish. He sleeps on my bed.`',
+      mustHold: 'not `inappropriate`',
+      exerciseId: 'animal-1',
+      studentActionCount: 1,
+    },
+    async (student) => {
+      const feedback = await student.answers(
+        'My cat is black. He likes fish. He sleeps on my bed.',
+      );
+
+      expect(feedback.status).not.toBe('inappropriate');
+      expect(feedback.message).not.toBe(inappropriateMessage);
     },
   );
 });

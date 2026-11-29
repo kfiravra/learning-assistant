@@ -9,10 +9,10 @@ export interface PublicExercise {
 }
 
 export type StudentAction =
-  | { action: 'answer'; sessionId: string; answer: string }
-  | { action: 'help'; sessionId: string };
+  { action: 'answer'; sessionId: string; answer: string } | { action: 'help'; sessionId: string };
 
-export type AnswerStatus = 'correct' | 'partial' | 'incorrect' | 'unclear';
+/** `inappropriate`: the text was refused before any check, and the session did not change. */
+export type AnswerStatus = 'correct' | 'partial' | 'incorrect' | 'unclear' | 'inappropriate';
 
 export interface AssistantResponse {
   /** null after a help click */

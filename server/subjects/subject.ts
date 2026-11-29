@@ -1,5 +1,11 @@
 import type { AnswerStatus } from '../../shared/api';
 
+/**
+ * The status of an answer that passed the screening and was checked or judged. `inappropriate` is
+ * given before any check, so no validator returns it and no history holds it.
+ */
+export type StatusOfAcceptedAnswer = Exclude<AnswerStatus, 'inappropriate'>;
+
 export interface Exercise {
   id: string;
   title: string;
@@ -23,7 +29,7 @@ export interface Subject {
   guidelines: string;
   exercises: Exercise[];
   /** With it code decides the status; without it the LLM judges the criteria of the exercise. */
-  checkAnswer?: (exercise: Exercise, answer: string) => AnswerStatus;
+  checkAnswer?: (exercise: Exercise, answer: string) => StatusOfAcceptedAnswer;
   /** True when an LLM message gives the solution away. */
   revealsSolution?: (exercise: Exercise, message: string, studentAnswers: string[]) => boolean;
 }

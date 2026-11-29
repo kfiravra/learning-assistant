@@ -103,6 +103,11 @@
   color: #566270;
 }
 
+.status-label[data-status='inappropriate'] {
+  background: #f7e4e4;
+  color: #8c2f2f;
+}
+
 .status-label[data-status='hint'] {
   background: #eee8f7;
   color: #5b3f8c;

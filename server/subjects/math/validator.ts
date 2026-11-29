@@ -1,5 +1,4 @@
-import type { AnswerStatus } from '../../../shared/api';
-import type { Exercise } from '../subject';
+import type { Exercise, StatusOfAcceptedAnswer } from '../subject';
 
 // Decimals are floats: 0.1 + 0.2 is not exactly 0.3.
 const tolerance = 1e-9;
@@ -252,7 +251,7 @@ function solutionOf(exercise: Exercise): number {
   return (right.constant - left.constant) / xCoefficient;
 }
 
-function checkEquationWithX(left: Side, right: Side, solution: number): AnswerStatus {
+function checkEquationWithX(left: Side, right: Side, solution: number): StatusOfAcceptedAnswer {
   const xCoefficient = left.xCoefficient - right.xCoefficient;
   if (isSameNumber(xCoefficient, 0)) {
     // The x terms cancel out: every x solves it or none does, so code cannot call it wrong.
@@ -268,7 +267,7 @@ function checkEquationWithX(left: Side, right: Side, solution: number): AnswerSt
   return statesTheSolution ? 'correct' : 'partial';
 }
 
-function checkEquationWithoutX(left: Side, right: Side, solution: number): AnswerStatus {
+function checkEquationWithoutX(left: Side, right: Side, solution: number): StatusOfAcceptedAnswer {
   if (!isSameNumber(left.constant, right.constant)) {
     return 'incorrect';
   }
@@ -283,7 +282,7 @@ function checkEquationWithoutX(left: Side, right: Side, solution: number): Answe
   return left.isNumberAlone || right.isNumberAlone ? 'correct' : 'partial';
 }
 
-function checkWithoutEqualsSign(side: SideOfAnswer, solution: number): AnswerStatus {
+function checkWithoutEqualsSign(side: SideOfAnswer, solution: number): StatusOfAcceptedAnswer {
   if (side.hasX) {
     return 'unclear';
   }
@@ -296,7 +295,7 @@ function checkWithoutEqualsSign(side: SideOfAnswer, solution: number): AnswerSta
 }
 
 /** The table of ARCHITECTURE.md section 7. */
-export function checkAnswer(exercise: Exercise, answer: string): AnswerStatus {
+export function checkAnswer(exercise: Exercise, answer: string): StatusOfAcceptedAnswer {
   const solution = solutionOf(exercise);
   const sides = answer.split('=').map(readSide);
   const [left, right] = sides;

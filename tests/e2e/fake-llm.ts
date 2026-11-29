@@ -40,8 +40,8 @@ export const fakeLlm: Llm = {
     const properties = propertiesOf(jsonSchema);
     const criteriaCount = criteriaCountOf(properties);
     return {
-      // Every answer is a polite attempt at the exercise.
-      ...('isOffensive' in properties ? { isOffensive: false } : {}),
+      // Every answer is fit for a classroom and is an attempt at the exercise.
+      ...('appropriate' in properties ? { appropriate: true } : {}),
       ...('isAttempt' in properties ? { isAttempt: true } : {}),
       // The first criterion met and the others not: an answer that the LLM judges stays `partial`.
       ...(criteriaCount === null
@@ -52,7 +52,7 @@ export const fakeLlm: Llm = {
               (_criterion, position) => position === 0,
             ),
           }),
-      message: knownMessage,
+      ...('message' in properties ? { message: knownMessage } : {}),
     };
   },
 };
