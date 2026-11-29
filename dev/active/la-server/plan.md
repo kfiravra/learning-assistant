@@ -174,7 +174,7 @@ Commit: `feat(server): the sessions and the help level`, with `-- server tests/s
 
 ### Phase 3: llm.ts, prompt.ts, the tutor rules, the guidelines and the subjects
 
-- [ ] Read the current OpenAI documentation before any code, for the three things of section 9: the call
+- [x] Read the current OpenAI documentation before any code, for the three things of section 9: the call
       recommended today for text generation, how to request JSON that follows a schema, a small current model.
       Sources: the context7 MCP server when it connects (it failed to connect in the planning session), else
       the web (the text generation guide, the structured outputs guide and the models page of
@@ -182,28 +182,28 @@ Commit: `feat(server): the sessions and the help level`, with `-- server tests/s
       files are the last word on the signatures. Also: how `timeout` and `maxRetries` are passed, which schema
       keywords the strict mode accepts, and whether the chosen model needs a setting to answer inside 20
       seconds. No source reachable: stop and tell Kfir.
-- [ ] Write the choices and their sources (URL, date read) into `notes.md` under `## OpenAI choices`.
-- [ ] `server/engine/llm.ts`: the interface (messages and a JSON schema in, parsed JSON out as `unknown`) and
+- [x] Write the choices and their sources (URL, date read) into `notes.md` under `## OpenAI choices`.
+- [x] `server/engine/llm.ts`: the interface (messages and a JSON schema in, parsed JSON out as `unknown`) and
       the function that builds it on `openai`, or returns `null` when there is no key. It is the only file that
       imports `openai`. `timeout` from `LLM_TIMEOUT_MS`, `maxRetries` 0. Nothing here logs the key or a request.
-- [ ] `server/config.ts`: `OPENAI_API_KEY`, `OPENAI_MODEL` with the model chosen above as its default, `PORT`
+- [x] `server/config.ts`: `OPENAI_API_KEY`, `OPENAI_MODEL` with the model chosen above as its default, `PORT`
       (3000), `LLM_TIMEOUT_MS` (20000). If `.env.example` names another model: stop and ask Kfir, it is a root
       file.
-- [ ] `server/engine/tutor-rules.md`: the five rules of section 9, in English, as they stand there.
-- [ ] `server/subjects/math/guidelines.md`, `english/guidelines.md`, `science/guidelines.md`: each the points of
+- [x] `server/engine/tutor-rules.md`: the five rules of section 9, in English, as they stand there.
+- [x] `server/subjects/math/guidelines.md`, `english/guidelines.md`, `science/guidelines.md`: each the points of
       its line in section 7, in English, written out as short instructions to the tutor. No solution, no example
       answer to an exercise.
-- [ ] `server/subjects/math/subject.ts`, `english/subject.ts`, `science/subject.ts`: the ids, the Hebrew names
+- [x] `server/subjects/math/subject.ts`, `english/subject.ts`, `science/subject.ts`: the ids, the Hebrew names
       and titles of the Decisions, the instructions and the private data copied from the table of section 7
       (copy the Hebrew, do not retype it). `guidelines.md` is read by a path that starts at the file of the
       subject. Math imports `checkAnswer` and `revealsSolution`, English imports its `revealsSolution`, science
       has neither.
-- [ ] `server/subjects/index.ts`: the list of subjects, finding an exercise with its subject by the exercise id,
+- [x] `server/subjects/index.ts`: the list of subjects, finding an exercise with its subject by the exercise id,
       and the check at load for an exercise with no criterion in a subject without `checkAnswer`.
-- [ ] Tests on the content, in `tests/server/guards.test.ts`: no math exercise shows its solution as a number in
+- [x] Tests on the content, in `tests/server/guards.test.ts`: no math exercise shows its solution as a number in
       its own instructions (`revealsSolution(exercise, exercise.instructions, [])` is false); every math
       exercise is solved by a number alone; every exercise id is unique.
-- [ ] `server/engine/prompt.ts`: the messages of one call as section 9 lists them, for three situations
+- [x] `server/engine/prompt.ts`: the messages of one call as section 9 lists them, for three situations
       (feedback on an answer whose status code decided, an answer to judge against the criteria, a hint after a
       help click), the added line of the second call, the two JSON schemas (a message; a message with one
       boolean per criterion), and the markers. The limit of 12 history items and the table of what each help

@@ -3,30 +3,43 @@
 Phases 1 and 2 are done and committed (the validator, the two guards, the sessions; 148 tests). Phase 3 is next.
 ## Next
 1. Read the current OpenAI documentation (context7, else the web and the installed type files) and write the
-   choices under `## OpenAI choices`. Nothing of `llm.ts` from memory.
-2. `llm.ts`, the tutor rules, the guidelines, the three subjects, `subjects/index.ts`, the content tests.
-3. `prompt.ts`, then Verify and the commit of phase 3.
-## Blockers
-(none)
-## What task 1 left (read at the gate of phase 1)
-- `shared/api.ts` is section 6 to the letter: the five fields of `PublicExercise`, the two shapes of
-  `StudentAction`, `AssistantResponse`, the four statuses and null, the six error codes. It also has
-  `HealthResponse` and `ErrorResponse`.
-- `server/app.ts` exports `createApp({ llmAvailable })`: `express.json()`, the health route, `not_found` for any
-  other `/api` path, the client build, the fallback `'/{*splat}'` with `root`, the error handler. Phase 5 changes
-  what the function is given (the LLM or `null`) and keeps the rest.
-- `server/config.ts` already exports `openAiApiKey` (null without a key), `openAiModel` (default `gpt-6-luna`),
-  `port` and `llmTimeoutMs`. `.env.example` names no model. Phase 3 checks the default against the documentation.
-- `tests/server/api.test.ts` exists with three tests (the health twice, `not_found`). Phase 5 extends it.
-- The package is ESM (`"type": "module"`), imports carry no extension (`moduleResolution: bundler`), and
-  `import.meta.dirname` is used for paths. `npm test` is `vitest run --dir tests/server`; there is no Vitest
-  configuration file. The type check includes `server`, `shared` and `tests`.
-- `git config`: the name, the email and `core.hooksPath` are set.
-## Last reviewed
-(none)
-## OpenAI choices
-(phase 3: the call, the way to request JSON by a schema, the default model, `timeout` and `maxRetries`, each
-with its source and the date it was read)
+   choices under `## OpenAI choices
+Read on 2026-11-29 through the context7 MCP server (library `/websites/developers_openai_api`, which serves
+developers.openai.com) and in the installed package, `openai` 7.65.0, whose type files decide the signatures.
+
+- The call: `client.responses.create({ model, input, ... })`, the Responses API. The README of the package calls
+  it "the primary API for interacting with OpenAI models" and Chat Completions "the previous standard".
+  Sources: `node_modules/openai/README.md` (Usage);
+  https://developers.openai.com/api/docs/guides/migrate-to-responses
+- The messages go in `input` as `{ role, content }` with the roles `system`, `user` and `assistant`
+  (`EasyInputMessage` in `node_modules/openai/resources/responses/responses.d.ts`; the structured outputs guide
+  uses `role: "system"` in `input`). The text comes back in `response.output_text`.
+- JSON by a schema: `text: { format: { type: 'json_schema', name, strict: true, schema } }`
+  (`ResponseFormatTextJSONSchemaConfig`). In strict mode every object lists all its fields in `required` and
+  sets `additionalProperties: false`. For an array the guide lists `minItems` and `maxItems` as supported, so
+  the judged answer is an array of booleans of a fixed length and not one named boolean per criterion. Code
+  checks the length in any case. Source: https://developers.openai.com/api/docs/guides/structured-outputs
+  For task 4: if the live call is refused for these two keywords, drop them from the schema in `prompt.ts`;
+  nothing else changes.
+- A refusal or a response cut short leaves `output_text` empty or not JSON: `JSON.parse` throws, and that is
+  the one failure path of the engine.
+- The model: `gpt-6-luna`, which `server/config.ts` already has as the default. The reasoning guide: "`gpt-6-luna`
+  for the lowest cost and latency". It is in `ChatModel` of the installed `shared.d.ts`.
+  Sources: https://developers.openai.com/api/docs/guides/reasoning ;
+  https://developers.openai.com/api/docs/models/gpt-6-luna
+- It reasons before it answers, and its default `reasoning.effort` is `medium` (the model page; it supports
+  `none`, `low`, `medium`, `high`, `xhigh`, `max`). `llm.ts` passes `reasoning: { effort: 'low' }`: "lower
+  effort is faster and uses fewer reasoning tokens", and one student action may wait for two calls of 20
+  seconds. Whoever sets `OPENAI_MODEL` to another model needs one that accepts `low`: every GPT-6 model does.
+  Source: https://developers.openai.com/api/docs/guides/deployment-checklist ;
+  https://developers.openai.com/api/reference/resources/responses/methods/create
+- `store: false`: "Responses are stored by default", and nothing here reads a stored response, so the text of
+  a student is not kept at OpenAI for it. Source: the migrate-to-responses guide.
+- `timeout` and `maxRetries` are options of `new OpenAI({ apiKey, timeout, maxRetries })`. The defaults are 10
+  minutes and 2 retries, and a timeout is retried too. Here: `timeout` from `LLM_TIMEOUT_MS`, `maxRetries: 0`.
+  A timeout throws `APIConnectionTimeoutError`, an http error a subclass of `APIError`. Source: the README
+  (Retries, Timeouts, Handling errors).
+- Not tried against the real API: this task makes no call. The first real call is the live test of task 4.
 ## Log
 - 2026-11-29 created plan. Kfir decided: plan now with a gate on task 1; section 6 is read in `shared/api.ts`
   and not copied; the short Hebrew names and titles; a `correct` judged answer returns the message of the LLM;

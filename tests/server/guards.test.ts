@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { revealsSolution as englishRevealsSolution } from '../../server/subjects/english/guard';
 import { revealsSolution as mathRevealsSolution } from '../../server/subjects/math/validator';
-import type { Exercise } from '../../server/subjects/subject';
+import {
+  assertEveryJudgedExerciseHasCriteria,
+  findExercise,
+  subjects,
+} from '../../server/subjects/index';
+import type { Exercise, Subject } from '../../server/subjects/subject';
 
 function mathExercise(equation: string): Exercise {
   return { id: 'a-math-exercise', title: 'תרגיל', instructions: 'פתרו', equation };
@@ -141,5 +146,73 @@ describe('the English guard', () => {
 
   test('a message in Hebrew only does not reveal', () => {
     expect(englishRevealsSolution(exercise, 'מה החיה אוכלת? נסו להוסיף משפט.', [])).toBe(false);
+  });
+});
+
+describe('the content of the subjects', () => {
+  const exercisesWithSubject = subjects.flatMap((subject) =>
+    subject.exercises.map((exercise) => ({ subject, exercise, id: exercise.id })),
+  );
+
+  // Worked out by hand, never by the validator: an exercise that is added needs its row here.
+  const solutionByHand = new Map([
+    ['equation-1', '5'],
+    ['addition-1', '85'],
+    ['subtraction-1', '35'],
+  ]);
+
+  test('there are five exercises and every exercise id is unique', () => {
+    const ids = exercisesWithSubject.map(({ id }) => id);
+
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test.each(exercisesWithSubject)(
+    '$id does not give its solution away in its own instructions',
+    ({ subject, exercise }) => {
+      expect(subject.revealsSolution?.(exercise, exercise.instructions, []) ?? false).toBe(false);
+    },
+  );
+
+  test.each(exercisesWithSubject.filter(({ subject }) => subject.checkAnswer !== undefined))(
+    '$id, which code checks, is solved by a number alone',
+    ({ subject, exercise }) => {
+      const solution = solutionByHand.get(exercise.id);
+
+      expect(solution).toBeDefined();
+      expect(subject.checkAnswer?.(exercise, solution ?? '')).toBe('correct');
+      expect(subject.revealsSolution?.(exercise, `x = ${solution}`, [])).toBe(true);
+    },
+  );
+
+  test.each(exercisesWithSubject)(
+    '$id is found by its id, with its subject',
+    ({ subject, exercise }) => {
+      expect(findExercise(exercise.id)).toEqual({ subject, exercise });
+    },
+  );
+
+  test('an unknown exercise id finds nothing', () => {
+    expect(findExercise('no-such-exercise')).toBeNull();
+  });
+
+  test('every subject has guidelines, read from its own folder', () => {
+    for (const subject of subjects) {
+      expect(subject.guidelines).toContain(`# Guidelines for`);
+    }
+    expect(new Set(subjects.map((subject) => subject.guidelines)).size).toBe(subjects.length);
+  });
+
+  test('an exercise with no criterion in a subject that the LLM judges fails at load', () => {
+    const judgedSubject: Subject = {
+      id: 'history',
+      name: 'היסטוריה',
+      guidelines: '',
+      exercises: [{ id: 'no-criteria', title: 'תרגיל', instructions: 'הסבירו', criteria: [] }],
+    };
+
+    expect(() => assertEveryJudgedExerciseHasCriteria([judgedSubject])).toThrow();
+    expect(() => assertEveryJudgedExerciseHasCriteria(subjects)).not.toThrow();
   });
 });
