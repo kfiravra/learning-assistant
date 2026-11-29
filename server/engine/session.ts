@@ -1,19 +1,24 @@
-import type { AnswerStatus } from '../../shared/api';
+import type { StatusOfAcceptedAnswer } from '../subjects/subject';
 
 export const highestHelpLevel = 3;
 export const sessionLimit = 500;
 
 export interface AnswerInHistory {
   answer: string;
-  status: AnswerStatus;
-  /** Only when the LLM judged the answer: how many criteria it met. */
+  status: StatusOfAcceptedAnswer;
+  /** Only when the LLM judged the answer: how many criteria it met by itself. */
   criteriaMet?: number;
+  /**
+   * Set when the answer was no attempt at the exercise: a request to the tutor, a question. Such an
+   * answer stays in the history, is no context for the judge and is passed over when progress is measured.
+   */
+  leftOut?: 'notAnAttempt';
 }
 
 export type HistoryItem =
-  | ({ kind: 'answer' } & AnswerInHistory)
-  | { kind: 'help'; helpLevel: number }
-  | { kind: 'assistant'; message: string };
+  | ({ type: 'answer' } & AnswerInHistory)
+  | { type: 'help'; helpLevel: number }
+  | { type: 'assistant'; message: string };
 
 /**
  * One student in one exercise. The help level and the solved mark change only through the two
@@ -45,8 +50,8 @@ export class Session {
   recordHelpClick(assistantMessage: string): void {
     this.currentHelpLevel = this.helpLevelAfterHelpClick();
     this.historyItems.push(
-      { kind: 'help', helpLevel: this.currentHelpLevel },
-      { kind: 'assistant', message: assistantMessage },
+      { type: 'help', helpLevel: this.currentHelpLevel },
+      { type: 'assistant', message: assistantMessage },
     );
   }
 
@@ -62,8 +67,8 @@ export class Session {
       this.currentHelpLevel = 0;
     }
     this.historyItems.push(
-      { kind: 'answer', ...answer },
-      { kind: 'assistant', message: assistantMessage },
+      { type: 'answer', ...answer },
+      { type: 'assistant', message: assistantMessage },
     );
   }
 }

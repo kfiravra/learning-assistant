@@ -89,10 +89,10 @@ describe('a session', () => {
     );
 
     expect(session.history).toEqual([
-      { kind: 'help', helpLevel: 1 },
-      { kind: 'assistant', message: 'רמז' },
-      { kind: 'answer', answer: 'my dog big', status: 'partial', criteriaMet: 2 },
-      { kind: 'assistant', message: 'יפה' },
+      { type: 'help', helpLevel: 1 },
+      { type: 'assistant', message: 'רמז' },
+      { type: 'answer', answer: 'my dog big', status: 'partial', criteriaMet: 2 },
+      { type: 'assistant', message: 'יפה' },
     ]);
   });
 });

@@ -57,7 +57,7 @@ describe('the log of a failed LLM call', () => {
     llm.queueFailure(new AuthenticationError());
     const exercise = openExerciseById('equation-1', llm);
 
-    expect(await exercise.help()).toEqual({ kind: 'refusal', reason: 'assistant_unavailable' });
+    expect(await exercise.help()).toEqual({ type: 'refusal', reason: 'assistant_unavailable' });
 
     expect(console.error).toHaveBeenCalledTimes(1);
     expect(console.error).toHaveBeenCalledWith('The LLM call failed: AuthenticationError 401');

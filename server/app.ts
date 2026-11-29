@@ -95,7 +95,7 @@ export function createApp({ llm }: { llm: Llm | null }): Express {
     }
 
     const outcome = await handleAction({ ...exerciseWithSubject, sessions, llm, action });
-    switch (outcome.kind) {
+    switch (outcome.type) {
       case 'response':
         res.json(outcome.assistantResponse satisfies AssistantResponse);
         return;

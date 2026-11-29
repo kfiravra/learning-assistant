@@ -16,11 +16,13 @@ export const englishSubject: Subject = {
       instructions: 'כתבו באנגלית שלושה משפטים שמתארים את החיה האהובה עליכם.',
       criteria: [
         'The text is written in English.',
-        'The text has at least three sentences.',
+        'The text has at least three sentences. A sentence with mistakes in it still counts as a sentence.',
         'The text is about one animal.',
         'The text gives at least two details about the animal (looks, food, home, behaviour).',
-        'A reader understands every sentence; small mistakes are allowed.',
+        'A reader can tell what every sentence means. Mistakes in grammar, spelling, capital letters and punctuation are allowed.',
       ],
+      // What is asked for is in the instructions already, so saying what is missing gives nothing away.
+      criteriaMayBeNamed: true,
     },
   ],
   revealsSolution,

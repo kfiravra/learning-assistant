@@ -128,9 +128,9 @@ describe('an English sentence written for the student', () => {
     // left for a row of six. The sentence as a whole is still one that the student did not write.
     const answer =
       'My favorite animal is the cat. She have soft gray fur and green eyes. She eat fish and sleeps on my bed.';
-    expect(
-      hasEnglishSentenceForStudent('She has soft gray fur and green eyes.', [answer]),
-    ).toBe(true);
+    expect(hasEnglishSentenceForStudent('She has soft gray fur and green eyes.', [answer])).toBe(
+      true,
+    );
     expect(hasEnglishSentenceForStudent('נסו: She eats fish and sleeps on my bed.', [answer])).toBe(
       true,
     );

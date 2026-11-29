@@ -28,7 +28,7 @@ describe('an answer that code checks', () => {
     const outcome = await exercise.answer('5');
 
     expect(outcome).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'correct', message: correctMessage, helpLevel: 0 },
     });
     expect(llm.callCount).toBe(0);
@@ -42,7 +42,7 @@ describe('an answer that code checks', () => {
     const outcome = await exercise.answer('3x = 15');
 
     expect(outcome).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'partial', message: partialMessage, helpLevel: 0 },
     });
     expect(llm.callCount).toBe(0);
@@ -67,8 +67,8 @@ describe('a solved exercise', () => {
     const exercise = openExerciseById('equation-1', llm);
     await exercise.answer('5');
 
-    expect(await exercise.answer('5')).toEqual({ kind: 'refusal', reason: 'exercise_solved' });
-    expect(await exercise.help()).toEqual({ kind: 'refusal', reason: 'exercise_solved' });
+    expect(await exercise.answer('5')).toEqual({ type: 'refusal', reason: 'exercise_solved' });
+    expect(await exercise.help()).toEqual({ type: 'refusal', reason: 'exercise_solved' });
     expect(llm.callCount).toBe(0);
   });
 });
@@ -80,7 +80,7 @@ describe('feedback from the LLM on an answer that code checked', () => {
     const exercise = openExerciseById('equation-1', llm);
 
     expect(await exercise.answer('4')).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: {
         status: 'incorrect',
         message: 'מה תעשו כדי להישאר רק עם x?',
@@ -135,7 +135,7 @@ describe('feedback from the LLM on an answer that code checked', () => {
     await exercise.answer('4');
 
     expect(llm.textOfCall(1)).toContain(
-      'Help level: 1. At this level you may: ask one guiding question; give no information.',
+      'Help level: 1. At this level you may: ask one guiding question about the next step; do not name the rule or the move.',
     );
   });
 
@@ -213,11 +213,11 @@ describe('an answer that code checked, when the LLM is not available', () => {
     const exercise = openExerciseById('equation-1', llm);
 
     expect(await exercise.answer('4')).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'incorrect', message: incorrectWithoutLlmMessage, helpLevel: 0 },
     });
     expect(await exercise.answer('hello')).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'unclear', message: unclearWithoutLlmMessage, helpLevel: 0 },
     });
     expect(llm.callCount).toBe(2);
@@ -256,8 +256,8 @@ describe('an answer that code checked, when the LLM is not available', () => {
     await exercise.answer('4');
 
     expect(exercise.session.history).toEqual([
-      { kind: 'answer', answer: '4', status: 'incorrect' },
-      { kind: 'assistant', message: incorrectWithoutLlmMessage },
+      { type: 'answer', answer: '4', status: 'incorrect' },
+      { type: 'assistant', message: incorrectWithoutLlmMessage },
     ]);
   });
 });
@@ -275,8 +275,8 @@ describe('the guard on a message of the LLM', () => {
       assistantResponse: { status: 'incorrect', message: 'מה תעשו לשני האגפים?' },
     });
     expect(llm.callCount).toBe(2);
-    const [messagesOfFirstCall, schemaOfFirstCall] = llm.generateJson.mock.calls[0];
-    const [messagesOfSecondCall, schemaOfSecondCall] = llm.generateJson.mock.calls[1];
+    const [messagesOfFirstCall, schemaOfFirstCall] = llm.tutorCall.mock.calls[0];
+    const [messagesOfSecondCall, schemaOfSecondCall] = llm.tutorCall.mock.calls[1];
     expect(messagesOfSecondCall).toHaveLength(messagesOfFirstCall.length + 1);
     expect(messagesOfSecondCall.slice(0, -1)).toEqual(messagesOfFirstCall);
     expect(messagesOfSecondCall.at(-1)?.content).toContain('gave the solution away');
@@ -292,7 +292,7 @@ describe('the guard on a message of the LLM', () => {
     const outcome = await exercise.answer('4');
 
     expect(outcome).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'incorrect', message: safeSentence, helpLevel: 0 },
     });
     expect(llm.callCount).toBe(2);
@@ -325,8 +325,8 @@ describe('the guard on a message of the LLM', () => {
     await exercise.answer('4');
 
     expect(exercise.session.history).toEqual([
-      { kind: 'answer', answer: '4', status: 'incorrect' },
-      { kind: 'assistant', message: safeSentence },
+      { type: 'answer', answer: '4', status: 'incorrect' },
+      { type: 'assistant', message: safeSentence },
     ]);
   });
 });
@@ -338,12 +338,12 @@ describe('a help click', () => {
 
     llm.queueMessage('רמז ראשון');
     expect(await exercise.help()).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: null, message: 'רמז ראשון', helpLevel: 1 },
     });
     expect(llm.textOfCall(1)).toContain('The student clicked the help button.');
     expect(llm.textOfCall(1)).toContain(
-      'Help level: 1. At this level you may: ask one guiding question; give no information.',
+      'Help level: 1. At this level you may: ask one guiding question about the next step; do not name the rule or the move.',
     );
 
     llm.queueMessage('רמז שני');
@@ -370,7 +370,7 @@ describe('a help click', () => {
     await exercise.help();
 
     expect(await exercise.help()).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: null, message: 'רמז רביעי', helpLevel: 3 },
     });
     expect(llm.textOfCall(4)).toContain('Help level: 3.');
@@ -384,7 +384,7 @@ describe('a help click', () => {
     const historyBefore = [...exercise.session.history];
     llm.queueFailure();
 
-    expect(await exercise.help()).toEqual({ kind: 'refusal', reason: 'assistant_unavailable' });
+    expect(await exercise.help()).toEqual({ type: 'refusal', reason: 'assistant_unavailable' });
     expect(exercise.session.helpLevel).toBe(1);
     expect(exercise.session.history).toEqual(historyBefore);
 
@@ -396,7 +396,7 @@ describe('a help click', () => {
   test('a help click with null instead of an LLM is assistant_unavailable', async () => {
     const exercise = openExerciseById('equation-1', null);
 
-    expect(await exercise.help()).toEqual({ kind: 'refusal', reason: 'assistant_unavailable' });
+    expect(await exercise.help()).toEqual({ type: 'refusal', reason: 'assistant_unavailable' });
     expect(exercise.session.helpLevel).toBe(0);
   });
 
@@ -405,7 +405,7 @@ describe('a help click', () => {
     llm.queueJson({ hint: 'רמז' });
     const exercise = openExerciseById('equation-1', llm);
 
-    expect(await exercise.help()).toEqual({ kind: 'refusal', reason: 'assistant_unavailable' });
+    expect(await exercise.help()).toEqual({ type: 'refusal', reason: 'assistant_unavailable' });
   });
 
   test('a hint that reveals is asked for again, and two revealing hints end in the safe sentence', async () => {
@@ -421,7 +421,7 @@ describe('a help click', () => {
     llm.queueMessage('85');
     llm.queueMessage('x = 85');
     expect(await exercise.help()).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: null, message: safeSentence, helpLevel: 2 },
     });
     expect(llm.callCount).toBe(4);
@@ -448,8 +448,8 @@ describe('a help click', () => {
     await exercise.help();
 
     expect(exercise.session.history).toEqual([
-      { kind: 'help', helpLevel: 1 },
-      { kind: 'assistant', message: 'רמז ראשון' },
+      { type: 'help', helpLevel: 1 },
+      { type: 'assistant', message: 'רמז ראשון' },
     ]);
   });
 });
