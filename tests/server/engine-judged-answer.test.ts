@@ -33,7 +33,7 @@ describe('an answer that the LLM judges against the criteria', () => {
     const outcome = await exercise.answer('My cat is small. It likes milk. It sleeps on my bed.');
 
     expect(outcome).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: {
         status: 'correct',
         message: 'כל הכבוד, תיארתם את החתול יפה.',
@@ -41,7 +41,7 @@ describe('an answer that the LLM judges against the criteria', () => {
       },
     });
     expect(exercise.session.solved).toBe(true);
-    expect(await exercise.help()).toEqual({ kind: 'refusal', reason: 'exercise_solved' });
+    expect(await exercise.help()).toEqual({ type: 'refusal', reason: 'exercise_solved' });
   });
 
   test('some of the criteria met is partial, and the exercise is not solved', async () => {
@@ -166,7 +166,7 @@ describe('an answer that the LLM judges against the criteria', () => {
     const exercise = openExerciseById('animal-1', llm);
 
     expect(await exercise.answer('My cat is small.')).toEqual({
-      kind: 'refusal',
+      type: 'refusal',
       reason: 'assistant_unavailable',
     });
     expect(exercise.session.history).toEqual([]);
@@ -175,11 +175,11 @@ describe('an answer that the LLM judges against the criteria', () => {
 
   test('null instead of an LLM is assistant_unavailable in a subject that only the LLM can check', async () => {
     expect(await openExerciseById('animal-1', null).answer('My cat is small.')).toEqual({
-      kind: 'refusal',
+      type: 'refusal',
       reason: 'assistant_unavailable',
     });
     expect(await openExerciseById('evaporation-1', null).answer('כי חם')).toEqual({
-      kind: 'refusal',
+      type: 'refusal',
       reason: 'assistant_unavailable',
     });
   });
@@ -202,7 +202,7 @@ describe('an answer that the LLM judges against the criteria', () => {
       const exercise = openExerciseById('animal-1', llm);
 
       expect(await exercise.answer('My cat is small.')).toEqual({
-        kind: 'refusal',
+        type: 'refusal',
         reason: 'assistant_unavailable',
       });
       expect(exercise.session.solved).toBe(false);
@@ -268,8 +268,8 @@ describe('an answer that the LLM judges against the criteria', () => {
     await exercise.answer('My cat is small.');
 
     expect(exercise.session.history).toEqual([
-      { kind: 'answer', answer: 'My cat is small.', status: 'partial', criteriaMet: 2 },
-      { kind: 'assistant', message: 'התחלה טובה.' },
+      { type: 'answer', answer: 'My cat is small.', status: 'partial', criteriaMet: 2 },
+      { type: 'assistant', message: 'התחלה טובה.' },
     ]);
   });
 });

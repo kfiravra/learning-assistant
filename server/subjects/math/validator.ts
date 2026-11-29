@@ -9,13 +9,13 @@ function isSameNumber(first: number, second: number): boolean {
 }
 
 type Token =
-  | { kind: 'number'; value: number }
-  | { kind: 'x' }
-  | { kind: 'sign'; factor: 1 | -1 }
-  | { kind: 'times' }
-  | { kind: 'dividedBy' }
-  | { kind: 'open' }
-  | { kind: 'close' };
+  | { type: 'number'; value: number }
+  | { type: 'x' }
+  | { type: 'sign'; factor: 1 | -1 }
+  | { type: 'times' }
+  | { type: 'dividedBy' }
+  | { type: 'open' }
+  | { type: 'close' };
 
 /**
  * One side of an equation, or a part of it, read as `xCoefficient * x + constant`. The small
@@ -49,19 +49,19 @@ function readTokens(text: string): Token[] | null {
     close,
   ] of text.matchAll(tokenPattern)) {
     if (numberText !== undefined) {
-      tokens.push({ kind: 'number', value: Number(numberText) });
+      tokens.push({ type: 'number', value: Number(numberText) });
     } else if (xText !== undefined) {
-      tokens.push({ kind: 'x' });
+      tokens.push({ type: 'x' });
     } else if (signText !== undefined) {
-      tokens.push({ kind: 'sign', factor: signText === '+' ? 1 : -1 });
+      tokens.push({ type: 'sign', factor: signText === '+' ? 1 : -1 });
     } else if (timesText !== undefined) {
-      tokens.push({ kind: 'times' });
+      tokens.push({ type: 'times' });
     } else if (dividedByText !== undefined) {
-      tokens.push({ kind: 'dividedBy' });
+      tokens.push({ type: 'dividedBy' });
     } else if (open !== undefined) {
-      tokens.push({ kind: 'open' });
+      tokens.push({ type: 'open' });
     } else if (close !== undefined) {
-      tokens.push({ kind: 'close' });
+      tokens.push({ type: 'close' });
     } else {
       return null;
     }
@@ -125,14 +125,14 @@ function createSideReader(tokens: Token[]) {
       return null;
     }
     position += 1;
-    switch (token.kind) {
+    switch (token.type) {
       case 'number':
         return { xCoefficient: 0, constant: token.value, isXAlone: false, isNumberAlone: true };
       case 'x':
         return { xCoefficient: 1, constant: 0, isXAlone: true, isNumberAlone: false };
       case 'open': {
         const inside = readSum();
-        if (inside === null || tokens.at(position)?.kind !== 'close') {
+        if (inside === null || tokens.at(position)?.type !== 'close') {
           return null;
         }
         position += 1;
@@ -154,14 +154,14 @@ function createSideReader(tokens: Token[]) {
     let product = readFactor();
     while (product !== null) {
       const next = tokens.at(position);
-      if (next?.kind === 'times' || next?.kind === 'dividedBy') {
+      if (next?.type === 'times' || next?.type === 'dividedBy') {
         position += 1;
         const factor = readFactor();
         if (factor === null) {
           return null;
         }
-        product = next.kind === 'times' ? multiply(product, factor) : divide(product, factor);
-      } else if (next?.kind === 'x' || next?.kind === 'open') {
+        product = next.type === 'times' ? multiply(product, factor) : divide(product, factor);
+      } else if (next?.type === 'x' || next?.type === 'open') {
         const factor = readFactor();
         if (factor === null) {
           return null;
@@ -177,7 +177,7 @@ function createSideReader(tokens: Token[]) {
   function readSum(): Side | null {
     const openingSign = tokens.at(position);
     let sum: Side | null;
-    if (openingSign?.kind === 'sign') {
+    if (openingSign?.type === 'sign') {
       position += 1;
       const first = readProduct();
       if (first === null) {
@@ -198,7 +198,7 @@ function createSideReader(tokens: Token[]) {
     }
     while (sum !== null) {
       const sign = tokens.at(position);
-      if (sign?.kind !== 'sign') {
+      if (sign?.type !== 'sign') {
         break;
       }
       position += 1;
@@ -232,7 +232,7 @@ function readSide(text: string): SideOfAnswer | null {
     return null;
   }
   const side = createSideReader(tokens).readWholeSide();
-  return side === null ? null : { ...side, hasX: tokens.some((token) => token.kind === 'x') };
+  return side === null ? null : { ...side, hasX: tokens.some((token) => token.type === 'x') };
 }
 
 /** The solution is computed at every use and never stored. */

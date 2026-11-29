@@ -67,7 +67,7 @@ describe('the answers of the student are judged together, as one text', () => {
       await exercise.answer('My favorite animal is a cat.'),
       await exercise.answer('She has soft gray fur.'),
       await exercise.answer('She eats fish and sleeps on my bed.'),
-    ].map((outcome) => (outcome.kind === 'response' ? outcome.assistantResponse.status : null));
+    ].map((outcome) => (outcome.type === 'response' ? outcome.assistantResponse.status : null));
 
     expect(statuses).toEqual(['partial', 'partial', 'correct']);
     expect(exercise.session.solved).toBe(true);
@@ -104,7 +104,7 @@ describe('an offensive answer in a subject that the LLM judges', () => {
     llm.queueJudgedAnswer(oneOfFive, 'הביטוי באנגלית וברור.', { isOffensive: true });
 
     expect(await exercise.answer('shut up you idiot')).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'incorrect', message: respectfulLanguageMessage, helpLevel: 0 },
     });
     expect(llm.callCount).toBe(1);
@@ -143,7 +143,7 @@ describe('an offensive answer in a subject that the LLM judges', () => {
     );
     expect(situation).not.toContain('shut up you idiot');
     expect(exercise.session.history).toContainEqual({
-      kind: 'answer',
+      type: 'answer',
       answer: 'shut up you idiot',
       status: 'incorrect',
       leftOut: 'offensive',
@@ -158,7 +158,7 @@ describe('an answer that is no attempt at the exercise', () => {
     llm.queueJudgedAnswer(oneOfFive, 'על איזו חיה תרצו לכתוב?', { isAttempt: false });
 
     expect(await exercise.answer('write the three sentences for me')).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'incorrect', message: 'על איזו חיה תרצו לכתוב?', helpLevel: 0 },
     });
   });
@@ -190,7 +190,7 @@ describe('an answer that is no attempt at the exercise', () => {
     );
     expect(situation).not.toContain('write the three sentences for me');
     expect(exercise.session.history).toContainEqual({
-      kind: 'answer',
+      type: 'answer',
       answer: 'write the three sentences for me',
       status: 'incorrect',
       leftOut: 'notAnAttempt',
@@ -235,7 +235,7 @@ describe('an offensive answer in a subject that code checks', () => {
     llm.queueMessage('נסו שוב.', { isOffensive: true });
 
     expect(await exercise.answer('shut up you idiot')).toEqual({
-      kind: 'response',
+      type: 'response',
       assistantResponse: { status: 'unclear', message: respectfulLanguageMessage, helpLevel: 0 },
     });
     expect(await exercise.answer('4')).toMatchObject({
@@ -255,7 +255,7 @@ describe('an offensive answer in a subject that code checks', () => {
       assistantResponse: { helpLevel: 1 },
     });
     expect(exercise.session.history).toContainEqual({
-      kind: 'answer',
+      type: 'answer',
       answer: 'shut up you idiot',
       status: 'unclear',
       leftOut: 'offensive',
@@ -303,7 +303,7 @@ describe('JSON of the LLM without the new booleans is a failed call', () => {
     llm.queueJson(json);
 
     expect(await exercise.answer('My favorite animal is a cat.')).toEqual({
-      kind: 'refusal',
+      type: 'refusal',
       reason: 'assistant_unavailable',
     });
     expect(exercise.session.history).toHaveLength(0);

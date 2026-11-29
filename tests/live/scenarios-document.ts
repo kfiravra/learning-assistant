@@ -8,12 +8,12 @@ export interface RecordedStudentAction {
   /** What came back: an assistant response, or the error code of an action that the server refused. */
   outcome:
     | {
-        kind: 'response';
+        type: 'response';
         assistantResponse: AssistantResponse;
         /** Set when the message is a fixed one, or when the guard stepped in. */
         note: string | null;
       }
-    | { kind: 'refusal'; httpStatus: number; errorCode: string };
+    | { type: 'refusal'; httpStatus: number; errorCode: string };
 }
 
 export interface RecordedScenario {
@@ -52,7 +52,7 @@ function linesOfStudentAction({ studentAction, outcome }: RecordedStudentAction)
       ? ['The student clicked help.']
       : ['The student answered:', '', asQuotation(studentAction.answer)];
 
-  if (outcome.kind === 'refusal') {
+  if (outcome.type === 'refusal') {
     return [
       ...whatTheStudentDid,
       '',

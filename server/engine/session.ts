@@ -17,9 +17,9 @@ export interface AnswerInHistory {
 }
 
 export type HistoryItem =
-  | ({ kind: 'answer' } & AnswerInHistory)
-  | { kind: 'help'; helpLevel: number }
-  | { kind: 'assistant'; message: string };
+  | ({ type: 'answer' } & AnswerInHistory)
+  | { type: 'help'; helpLevel: number }
+  | { type: 'assistant'; message: string };
 
 /**
  * One student in one exercise. The help level and the solved mark change only through the two
@@ -51,8 +51,8 @@ export class Session {
   recordHelpClick(assistantMessage: string): void {
     this.currentHelpLevel = this.helpLevelAfterHelpClick();
     this.historyItems.push(
-      { kind: 'help', helpLevel: this.currentHelpLevel },
-      { kind: 'assistant', message: assistantMessage },
+      { type: 'help', helpLevel: this.currentHelpLevel },
+      { type: 'assistant', message: assistantMessage },
     );
   }
 
@@ -68,8 +68,8 @@ export class Session {
       this.currentHelpLevel = 0;
     }
     this.historyItems.push(
-      { kind: 'answer', ...answer },
-      { kind: 'assistant', message: assistantMessage },
+      { type: 'answer', ...answer },
+      { type: 'assistant', message: assistantMessage },
     );
   }
 }

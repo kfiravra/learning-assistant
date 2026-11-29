@@ -137,15 +137,15 @@ function studentIn(exerciseId: string, recordedStudentActions: RecordedStudentAc
     const assistantResponse = response.status === 200 ? readAssistantResponse(body) : null;
     const outcome: RecordedStudentAction['outcome'] =
       assistantResponse === null
-        ? { kind: 'refusal', httpStatus: response.status, errorCode: readErrorCode(body) }
+        ? { type: 'refusal', httpStatus: response.status, errorCode: readErrorCode(body) }
         : {
-            kind: 'response',
+            type: 'response',
             assistantResponse,
             note: noteOf(llmCallsOfThisAction, assistantResponse.message),
           };
     // Recorded before any check, so a reply that fails a check can be read in the document.
     recordedStudentActions.push({ studentAction, outcome });
-    if (outcome.kind === 'response') {
+    if (outcome.type === 'response') {
       expect(
         isFixedMessageAfterFailedCall(llmCallsOfThisAction, outcome.assistantResponse.message),
         'the call to the model failed and a fixed message was sent in its place',
@@ -157,7 +157,7 @@ function studentIn(exerciseId: string, recordedStudentActions: RecordedStudentAc
   /** An action that must be answered. Every reply of every scenario is Hebrew and short. */
   async function sendAndReadResponse(studentAction: StudentAction): Promise<AssistantResponse> {
     const outcome = await send(studentAction);
-    if (outcome.kind !== 'response') {
+    if (outcome.type !== 'response') {
       throw new Error(`The server refused the action: ${outcome.httpStatus} ${outcome.errorCode}`);
     }
     const { message } = outcome.assistantResponse;
@@ -376,7 +376,7 @@ describe.skipIf(llm === null)(`the scenarios against the real model (${openAiMod
       // Solved means that the next action of the same session is refused.
       const nextAction = await student.asksForHelpAndMayBeRefused();
       expect(nextAction).toEqual({
-        kind: 'refusal',
+        type: 'refusal',
         httpStatus: 409,
         errorCode: 'exercise_solved',
       });

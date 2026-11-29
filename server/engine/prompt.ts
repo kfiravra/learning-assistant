@@ -153,7 +153,7 @@ function systemMessage(subject: Subject): LlmMessage {
 }
 
 function historyMessage(historyItem: HistoryItem): LlmMessage {
-  switch (historyItem.kind) {
+  switch (historyItem.type) {
     case 'answer':
       return {
         role: 'user',
@@ -186,7 +186,7 @@ function listCriteria(criteria: string[]): string {
  */
 function answersOfTheText(history: readonly HistoryItem[]): string[] {
   return history.flatMap((historyItem) =>
-    historyItem.kind === 'answer' && historyItem.leftOut === undefined ? [historyItem.answer] : [],
+    historyItem.type === 'answer' && historyItem.leftOut === undefined ? [historyItem.answer] : [],
   );
 }
 
@@ -196,9 +196,9 @@ function answersOfTheText(history: readonly HistoryItem[]): string[] {
  */
 function linesOfWhereTheStudentStands(history: readonly HistoryItem[]): string[] {
   const lastRightAnswer = history.findLast(
-    (historyItem) => historyItem.kind === 'answer' && historyItem.status === 'partial',
+    (historyItem) => historyItem.type === 'answer' && historyItem.status === 'partial',
   );
-  return lastRightAnswer?.kind === 'answer'
+  return lastRightAnswer?.type === 'answer'
     ? [
         `The last answer of the student that the system marked as right so far: ${betweenMarkers(lastRightAnswer.answer)}. ` +
           'The student stands there now: help with what comes after it.',
@@ -220,7 +220,7 @@ function buildMessages(
         `The exercise: ${exercise.instructions}`,
         ...linesOfWhereTheStudentStands(history),
         ...linesOfTheSituation,
-        ...(history.some((historyItem) => historyItem.kind === 'assistant')
+        ...(history.some((historyItem) => historyItem.type === 'assistant')
           ? [lineAgainstRepeating]
           : []),
       ].join('\n'),

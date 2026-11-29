@@ -25,8 +25,8 @@ export const fixedMessages = {
 export type ActionRefusal = Extract<ErrorCode, 'exercise_solved' | 'assistant_unavailable'>;
 
 export type ActionOutcome =
-  | { kind: 'response'; assistantResponse: AssistantResponse }
-  | { kind: 'refusal'; reason: ActionRefusal };
+  | { type: 'response'; assistantResponse: AssistantResponse }
+  | { type: 'refusal'; reason: ActionRefusal };
 
 export interface StudentActionInExercise {
   subject: Subject;
@@ -46,7 +46,7 @@ interface ActionContext {
 }
 
 function refusal(reason: ActionRefusal): ActionOutcome {
-  return { kind: 'refusal', reason };
+  return { type: 'refusal', reason };
 }
 
 function inSession({ subject, exercise, session }: ActionContext): ExerciseInSession {
@@ -154,7 +154,7 @@ async function askLlm<Answer>(
 
 function answersOfStudent(session: Session, answerNow?: string): string[] {
   const earlierAnswers = session.history.flatMap((historyItem) =>
-    historyItem.kind === 'answer' ? [historyItem.answer] : [],
+    historyItem.type === 'answer' ? [historyItem.answer] : [],
   );
   return answerNow === undefined ? earlierAnswers : [...earlierAnswers, answerNow];
 }
@@ -190,7 +190,7 @@ function recordAnswerAndRespond(
 ): ActionOutcome {
   session.recordAnswer(answer, { madeProgress }, message);
   return {
-    kind: 'response',
+    type: 'response',
     assistantResponse: { status: answer.status, message, helpLevel: session.helpLevel },
   };
 }
@@ -208,7 +208,7 @@ async function handleHelpClick(context: ActionContext): Promise<ActionOutcome> {
   );
   session.recordHelpClick(message);
   return {
-    kind: 'response',
+    type: 'response',
     assistantResponse: { status: null, message, helpLevel: session.helpLevel },
   };
 }
@@ -274,7 +274,7 @@ function statusOfJudgedAnswer(criteriaMet: number, criteriaCount: number): Answe
  */
 function criteriaMetBeforeThisAnswer(session: Session): number {
   for (const historyItem of session.history.toReversed()) {
-    if (historyItem.kind === 'answer' && historyItem.leftOut === undefined) {
+    if (historyItem.type === 'answer' && historyItem.leftOut === undefined) {
       return historyItem.criteriaMet ?? 0;
     }
   }
