@@ -1,13 +1,12 @@
 # la-client: the Angular client notes
 ## State
-Phase 1 is done and the build is green: `ApiService` with its three calls, the shell with the header, and the
-list screen on `/`. Phase 2 is next.
+Phases 1 and 2 are done and the build is green: the list screen, and the exercise screen with the feed, the
+textarea, `בדיקה`, `רמז` and `התחלה מחדש`. Phase 3 is next. No route of the server exists on this branch yet, so
+nothing was clicked through.
 ## Next
-1. Angular CLI MCP server, `search_documentation` with version 21 for what the exercise screen needs: a textarea
-   bound to a signal, a route parameter as `input()`, `viewChild` with an effect after render, and an
-   exhaustive `@switch`.
-2. `app.routes.ts`: `/exercise/:id` and the redirect of any other path to `/`.
-3. `text-with-math.ts`, then the exercise screen.
+1. Phase 3: the pending state, the failure line, the solved state.
+2. The layout at 390 wide and the look at both widths.
+3. Do the routes exist in `server/app.ts`? On this branch they do not: the look moves to task 4.
 ## Blockers
 None.
 ## Last reviewed
@@ -73,3 +72,32 @@ None.
   Phase 2 adds. The line for a missing key came with the shell of task 1 and stayed in the shell; Phase 3 gives
   it its place in the look. CSS class names are kebab-case (`exercise-link`), the convention of CSS; the colours
   are custom properties in `styles.css`, each text pair checked at 4.5 to 1 or more.
+- 2026-11-29 the Angular CLI MCP server for Phase 2, `searchedVersion` 21 in every result. A query of several
+  words came back empty three times; one term per query works (`two-way binding`, `afterRenderEffect`,
+  `viewChild`, `input.required`).
+  - The textarea: the guide binds a form control with `[(ngModel)]` and `FormsModule`. `@angular/forms` is
+    installed, so the screen uses it with the `answer` signal; no native `value` and `input` bindings.
+  - Scrolling: `afterRenderEffect` is stable in v21 and the guide asks for an explicit phase; the screen uses
+    `read`.
+  - `@switch` has an exhaustive check, `@default never;`. It compiles on a value that is a union itself (the
+    status, with `@case (null)` for a hint). On `entry.kind` the build fails (`Property 'kind' does not exist
+    on type 'never'`): after the three cases `entry` is `never`. So the switch on the kind of a feed entry has
+    no `@default`; the status switch has the check.
+- 2026-11-29 how Phase 2 read the plan where it gave no detail:
+  - The title of an exercise goes through `TextWithMath` as well, on both screens: section 7 gives no titles,
+    and a title with `92 - 57` in it would be drawn backwards. A title with no math is one run.
+  - `splitMathRuns` also holds two edges the table does not have: a run opens with a sign only when no letter
+    or digit stands before it (`ב-3 + 4` gives `3 + 4`), and a term never starts inside a Latin word
+    (`box = 3` gives nothing). The seven cases of the table and nine of my own passed in a scratch script;
+    nothing of it is in the repository. The pattern does not know `*`, `/`, `×`, `÷`, brackets or the minus
+    sign of Unicode: a message with `15 / 3 = 5` is split at the wrong place.
+  - "Scrolls to its newest entry": after an addition the input area is scrolled into view with
+    `block: 'nearest'`. The newest entry sits right above it, so the message and the place to answer are seen
+    together; scrolling the entry itself would leave the textarea under the fold on a phone.
+  - The feed puts the student's entries at the start of the line and the assistant's at its end; only an
+    assistant entry has a frame and a status label.
+  - A failed action shows nothing yet: the failure line is Phase 3.
+- 2026-11-29 Phase 2 done, `npm run build` green, commit `719db75`. That commit holds the code only: the script
+  that ticked the steps stopped on a wrong count of mine (12 steps, not 11) and the commit ran anyway, so the
+  ticks and these notes are the commit after it. `prettier --check client/src` flags `client/src/main.ts`, a
+  file of task 1 that this task did not touch.

@@ -137,12 +137,12 @@ Commit: `feat(client): the api service and the list screen` when green, with `--
 The action route may not exist yet: this phase is built against the types of the contract and proven by the
 build. The click-through is the tester's at the end of Phase 3, or task 4's.
 
-- [ ] Angular CLI MCP server, `search_documentation` for what this screen needs: binding a textarea to a signal
+- [x] Angular CLI MCP server, `search_documentation` for what this screen needs: binding a textarea to a signal
       (and whether the recommended way needs a package that is not installed: then use the native `value` and
       `input` bindings; a new dependency is a question for Kfir), a route parameter as `input()`, `viewChild` with
       an effect after render for scrolling, and whether `@switch` has an exhaustive check in this version.
-- [ ] `app.routes.ts`: `/exercise/:id` to the exercise screen, and any other path redirects to `/`.
-- [ ] `text-with-math.ts`: the pure function `splitMathRuns(text)` and the small component `TextWithMath` (one
+- [x] `app.routes.ts`: `/exercise/:id` to the exercise screen, and any other path redirects to `/`.
+- [x] `text-with-math.ts`: the pure function `splitMathRuns(text)` and the small component `TextWithMath` (one
       `input.required<string>()`, the runs as a `computed()`, an inline template that puts a math run in
       `<span dir="ltr">`). A math run is numbers and `x` joined by `+`, `-` or `=`, with a sign allowed before a
       number; a number alone is not a run. The template adds no space of its own between runs: the spaces
@@ -157,30 +157,30 @@ build. The click-through is the tester's at the end of Phase 3, or task 4's.
       | `נסו להציב x = -3` | `x = -3` |
       | `יש בתשובה 3 משפטים` | none |
       | `רמז 2 מתוך 3` | none |
-- [ ] The exercise screen: `id` arrives as `input.required<string>()`. It asks for the exercises, and a
+- [x] The exercise screen: `id` arrives as `input.required<string>()`. It asks for the exercises, and a
       `computed()` finds the one with this id. An unknown id shows `התרגיל לא נמצא.` and the link
       `חזרה לרשימת התרגילים`. Loading and a failed list show the same lines as the list screen.
-- [ ] The top of the screen: the subject name, the title, and the instructions through `TextWithMath`.
-- [ ] The state, all signals: `sessionId` (a `crypto.randomUUID()` made when the screen opens), `feed` (a list of
+- [x] The top of the screen: the subject name, the title, and the instructions through `TextWithMath`.
+- [x] The state, all signals: `sessionId` (a `crypto.randomUUID()` made when the screen opens), `feed` (a list of
       `FeedEntry`), `answer` (the text of the textarea). `FeedEntry` is a union told apart by `kind`: the
       student's answer, the student's help request, the assistant's message with its status and help level.
       Each entry has a number from a counter, for `track`. The type is the client's own: it describes the
       screen, not the contract.
-- [ ] The feed: `@for` with `track` on the number of the entry, `@switch` on `kind`. An answer shows the
+- [x] The feed: `@for` with `track` on the number of the entry, `@switch` on `kind`. An answer shows the
       student's text with `dir="auto"`. A help request shows `ביקשתי רמז`. An assistant message shows its text
       through `TextWithMath`, with the label of its status: `נכון`, `בדרך הנכונה`, `עוד לא`, `לא הבנתי`; a null
       status is a hint and shows `רמז <help level> מתוך 3`. The feed is a live region (`role="log"`) and scrolls
       to its newest entry after each addition.
-- [ ] The input: a `<label>` `התשובה שלכם` for one `<textarea dir="auto">` with `maxlength` from the constant
+- [x] The input: a `<label>` `התשובה שלכם` for one `<textarea dir="auto">` with `maxlength` from the constant
       `answerMaxLength` (1000). The highest help level (3) is the second named constant, `maxHelpLevel`.
-- [ ] `בדיקה` (a real `<button>`, disabled while the text is empty or only spaces): sends
+- [x] `בדיקה` (a real `<button>`, disabled while the text is empty or only spaces): sends
       `{ action: 'answer', sessionId, answer }` with the text trimmed. On the response it adds the answer entry
       and the assistant entry to the feed and clears the textarea.
-- [ ] `רמז` (a real `<button>`): sends `{ action: 'help', sessionId }`. On the response it adds the help-request
+- [x] `רמז` (a real `<button>`): sends `{ action: 'help', sessionId }`. On the response it adds the help-request
       entry and the assistant entry, and leaves the textarea alone. The client sends no help level and no
       status: it shows the ones that came back.
-- [ ] `התחלה מחדש`: a new `sessionId`, an empty feed, an empty textarea.
-- [ ] `npm run build` is green. Tick the steps, update `notes.md`.
+- [x] `התחלה מחדש`: a new `sessionId`, an empty feed, an empty textarea.
+- [x] `npm run build` is green. Tick the steps, update `notes.md`.
 
 Verify: `npm run build` (or `/check client/`)
 Commit: `feat(client): the exercise screen` when green, with `-- client/ dev/active/la-client/`
