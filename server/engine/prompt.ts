@@ -6,7 +6,7 @@ import type { LlmJsonSchema, LlmMessage } from './llm';
 import type { HistoryItem } from './session';
 
 /** The prompt takes the last items only; the session keeps all of them. */
-export const historyLimit = 12;
+const historyLimit = 12;
 
 /** Feedback on an answer is written at this level when no help was asked yet. */
 const lowestHelpLevelOfFeedback = 1;
@@ -20,11 +20,11 @@ const allowedAtHelpLevel = new Map([
 
 /** A student's text enters a message only between these two. */
 const markerName = 'student_text';
-export const studentTextStart = `<${markerName}>`;
-export const studentTextEnd = `</${markerName}>`;
+const studentTextStart = `<${markerName}>`;
+const studentTextEnd = `</${markerName}>`;
 
 /** Sent once more after a message that gave the solution away: the same messages and this line. */
-export const lineAfterRevealingMessage =
+const lineAfterRevealingMessage =
   'Your last message for this situation was not sent, because it gave the solution away. ' +
   'Write a new message that keeps to every rule and to the help level: no final answer, and nothing written for the student.';
 

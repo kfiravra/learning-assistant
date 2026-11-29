@@ -3,7 +3,8 @@ import type { Llm } from '../../server/engine/llm';
 
 /**
  * An object that implements the interface of `llm.ts`, for the tests only: the product code has
- * no fake path. A call with nothing queued fails, like a model that is not available.
+ * no fake path. A call with nothing queued fails, like a model that is not available. It is built
+ * on `vi.fn()`, so it runs under Vitest only.
  */
 export function createFakeLlm() {
   const generateJson = vi.fn<Llm['generateJson']>();
@@ -52,7 +53,7 @@ export function createFakeLlm() {
     textOfAllCalls(): string {
       return generateJson.mock.calls.map((_call, position) => textOfCall(position + 1)).join('\n');
     },
-  } satisfies Llm & Record<string, unknown>;
+  };
 }
 
 export type FakeLlm = ReturnType<typeof createFakeLlm>;

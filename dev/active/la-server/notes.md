@@ -1,11 +1,12 @@
 # The server: subjects, engine, LLM, guard, sessions and the action route notes
 ## State
-Phases 1 to 4 are done and committed (validator, guards, sessions, LLM, prompt, subjects, engine; 224 tests).
-Phase 5, the routes, is next and is the last.
+Done: the five phases are committed, one commit each, and the plan is fully ticked. `npm run typecheck` and
+`npm test` (259 tests, no network, no key) are green. What follows this commit is the push of `feat/server` and
+the pull request to `main`, which Kfir merges.
 ## Next
-1. Read the table of errors in ARCHITECTURE.md section 6.
-2. `tests/server/api.test.ts` with supertest, then `server/app.ts` and `server/index.ts`.
-3. The last pass of the plan, Verify, the commit of phase 5; then push and the pull request.
+1. Kfir reviews and merges the pull request of `feat/server`.
+2. Task 4 (`la-delivery`) starts when this task and the client task are both on `main`.
+3. Nothing else is open in this task.
 ## Blockers
 (none)
 ## What task 1 left (read at the gate of phase 1)
@@ -22,6 +23,23 @@ Phase 5, the routes, is next and is the last.
   `import.meta.dirname` is used for paths. `npm test` is `vitest run --dir tests/server`; there is no Vitest
   configuration file. The type check includes `server`, `shared` and `tests`.
 - `git config`: the name, the email and `core.hooksPath` are set.
+## For task 4
+- The application: `createApp({ llm })` in `server/app.ts`, where `llm` is an `Llm` of `server/engine/llm.ts` or
+  `null`. It makes its own sessions, so every call is a fresh application. `server/index.ts` is the only caller
+  in the product: `createLlm({ apiKey, model, timeoutMs })` from the configuration, then `createApp`, then
+  `listen`.
+- A fake LLM is any object with `generateJson(messages, jsonSchema): Promise<unknown>`. It resolves to
+  `{ message }` for feedback and for a hint, and to `{ criteriaMet: boolean[], message }` for an answer in English
+  (five booleans) and in science (two). A rejected promise is a failed call.
+- `tests/server/fakeLlm.ts` (`createFakeLlm()`: `queueMessage`, `queueJudgedAnswer`, `queueJson`,
+  `queueFailure`, `callCount`, `textOfCall`, `textOfAllCalls`) is built on `vi.fn()` and runs under Vitest only.
+  The server that Playwright starts needs a plain object of its own.
+- What an E2E check can rely on without the LLM: in math a correct answer and a correct step get the fixed
+  messages and make no call; `incorrect` and `unclear` get their fixed messages when the LLM fails; a message
+  that reveals twice becomes the safe sentence. The five texts are `fixedMessages` in `server/engine/engine.ts`.
+- The first real call to OpenAI is the live test: nothing in this task called the API. If it is refused for the
+  schema, see the section on OpenAI above (`minItems` and `maxItems`); if it is slow, `reasoningEffort` in
+  `llm.ts`.
 ## Last reviewed
 (none)
 ## OpenAI choices
@@ -120,3 +138,13 @@ developers.openai.com) and in the installed package, `openai` 7.65.0, whose type
 - 2026-11-29 phase 4, known and left: two actions of one session that run at the same time (a double click
   while the LLM is thinking) both read the session before either records. Two help clicks then ask for the
   same level and the level still rises twice. The client is expected to wait for the response.
+- 2026-11-29 phase 5. `createApp({ llm })` replaced `createApp({ llmAvailable })`; the health reads
+  `llm !== null`. A body that is not JSON or is too large is answered by a small error handler that stands
+  right after `express.json()`, so only that parser can reach it; the last error handler stays as task 1 wrote
+  it and still answers 500 for everything else. The limits 64 and 1000 are constants in `app.ts`. A session id
+  is not trimmed; an answer is. The test of `server_error` makes the engine throw by a spy on
+  `mathSubject.checkAnswer`, restored after the test.
+- 2026-11-29 the last pass: `openai` is imported in `llm.ts` only; `console.log` is in `index.ts` only; no `any`
+  and no cast with `as`; `process.env` is read in `config.ts` only. The server was also started once from
+  `server/index.ts` on port 3987 (not 3000), without a key and with a placeholder key: the health, the list of
+  exercises, a step, a solved exercise, 409, 400 and 503 answered as the tests say. No call to OpenAI was made.

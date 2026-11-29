@@ -248,8 +248,8 @@ Commit: `feat(server): the engine`, with `-- server tests/server dev/active/la-s
 
 ### Phase 5: the routes (test-first)
 
-- [ ] Read ARCHITECTURE.md section 6 for the table of errors: the http status of each code and when it applies.
-- [ ] `tests/server/api.test.ts` with supertest on the application itself (no `listen`), then `server/app.ts`:
+- [x] Read ARCHITECTURE.md section 6 for the table of errors: the http status of each code and when it applies.
+- [x] `tests/server/api.test.ts` with supertest on the application itself (no `listen`), then `server/app.ts`:
       - `GET /api/health`: `status: 'ok'`, and `llm` true with a fake LLM and false with `null`;
       - `GET /api/exercises`: the five exercises, each with exactly the five fields of `PublicExercise`; no
         `equation`, `criteria` or `guidelines` anywhere in the body;
@@ -261,12 +261,12 @@ Commit: `feat(server): the engine`, with `-- server tests/server dev/active/la-s
         help click with `null`); `not_found` 404 for another `/api` path;
       - `server_error` 500: the test makes the engine throw, and the body is exactly `{ "error": "server_error" }`
         with no text of the exception.
-- [ ] Order in `app.ts`: `express.json()`, the `/api` routes, `not_found` for any other `/api` path, what the
+- [x] Order in `app.ts`: `express.json()`, the `/api` routes, `not_found` for any other `/api` path, what the
       shell of task 1 does for the client build and the fallback (kept as it is), the error handler last, with
       four parameters and `console.error`.
-- [ ] The sessions are made inside the function that builds the application. `server/index.ts` reads the
+- [x] The sessions are made inside the function that builds the application. `server/index.ts` reads the
       configuration, builds the LLM (or `null`), builds the application and listens; `console.log` only there.
-- [ ] A last pass over the task: `grep` shows `openai` imported in `llm.ts` only and no `console.log` outside
+- [x] A last pass over the task: `grep` shows `openai` imported in `llm.ts` only and no `console.log` outside
       `index.ts`; no `any`; the plan is fully ticked; `notes.md` says what task 4 needs to know (the signature of
       the function that builds the application, how to build a fake LLM).
 
