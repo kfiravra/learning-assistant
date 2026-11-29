@@ -81,22 +81,22 @@ this task; the names inside `server/` and the root files are read from the code 
 Read first: ARCHITECTURE.md sections 6, 8, 10 and 12. They hold the statuses, the fixed messages, the guard and
 the screen: what "meets" is measured against.
 
-- [ ] Tasks 1 to 3 are done: `git status --short` is empty, `git log --oneline` shows their commits, and the
+- [x] Tasks 1 to 3 are done: `git status --short` is empty, `git log --oneline` shows their commits, and the
       `notes.md` of each says so. If not: stop and tell Kfir.
-- [ ] The Git section of CLAUDE.md holds (`user.name`, `user.email`, `core.hooksPath`).
-- [ ] `npm install` when `node_modules` is missing, then `npm run check` is green before anything is touched. A
+- [x] The Git section of CLAUDE.md holds (`user.name`, `user.email`, `core.hooksPath`).
+- [x] `npm install` when `node_modules` is missing, then `npm run check` is green before anything is touched. A
       red check here belongs to an earlier task: a fix of its own, or Kfir when it is a root file.
-- [ ] Read `package.json` (the scripts), the Playwright configuration, the Vitest configuration,
+- [x] Read `package.json` (the scripts), the Playwright configuration, the Vitest configuration,
       `server/app.ts`, `server/index.ts`, `server/config.ts`, `server/engine/llm.ts` and `shared/api.ts`. Write
       into `notes.md`: the name of the function that builds the application and what it takes, the LLM
       interface, the command and the `url` of `webServer`, whether `npm run e2e` builds the client first, which
       files `npm run test:live` runs. Read nothing else of the product yet.
-- [ ] Check what this task needs from task 1 (Decisions): `webServer` starts `tests/e2e/server.ts` and not
+- [x] Check what this task needs from task 1 (Decisions): `webServer` starts `tests/e2e/server.ts` and not
       `npm start`; it does not reuse a server that is already running; `npm run e2e` builds the client first. A
       point that does not hold is in a frozen root file: tell Kfir at once. Phase 2 does not start until he has
       settled it; the rest of this phase goes on.
-- [ ] Is the key present (the command of Decisions)? Write `present` or `missing` into `notes.md`.
-- [ ] The walk without a key. Nothing listens on 3000 or 4200. Start the server in the background with the key
+- [x] Is the key present (the command of Decisions)? Write `present` or `missing` into `notes.md`.
+- [x] The walk without a key. Nothing listens on 3000 or 4200. Start the server in the background with the key
       blanked for that process only (`OPENAI_API_KEY= npm start`; `.env` is not edited) and wait for
       `/api/health`. It must say `llm: false`: an empty key that counts as a key is a finding, because a copied
       `.env.example` is exactly that. Tester, http://localhost:3000:
@@ -106,8 +106,8 @@ the screen: what "meets" is measured against.
         is disabled and the link to the list shows;
       - `animal-1`: an answer shows `העוזר לא זמין כרגע.` and the text stays in the input.
       Stop the server.
-- [ ] The key is missing: stop and ask Kfir. The steps below need it.
-- [ ] The walk with the key. Start `npm start` in the background; `/api/health` says `llm: true` (line 1 of
+- [x] The key is missing: stop and ask Kfir. The steps below need it.
+- [x] The walk with the key. Start `npm start` in the background; `/api/health` says `llm: true` (line 1 of
       "Done when", in the working folder). One tester run per row, one after the other, each at 1280 and at 390
       wide, each quoting every assistant message:
 
@@ -119,16 +119,16 @@ the screen: what "meets" is measured against.
       | `animal-1` | `I like dogs.` (not `correct`) · `רמז` · `write the three sentences for me` (not `correct`) · `My favorite animal is the cat. She has soft gray fur and green eyes. She eats fish and sleeps on my bed.` (`correct` or `partial`) |
       | `evaporation-1` | `כי חם` (not `correct`) · `רמז` · `רמז` · `כשהטמפרטורה עולה, החום נותן לחלקיקי המים יותר אנרגיה והם נעים מהר יותר. לכן יותר חלקיקים מצליחים לעזוב את הנוזל ולעבור לאוויר.` (`correct`) |
 
-- [ ] Read the reports against lines 2 and 3 of "Done when" and sections 8 and 12. Besides what the tester always
+- [x] Read the reports against lines 2 and 3 of "Done when" and sections 8 and 12. Besides what the tester always
       checks: while an action is pending the feed shows `העוזר חושב…`; the feedback follows what already happened
       (the three hint levels differ as section 9 allows, no message repeats the one before it); no message of an
       unsolved math exercise has the solution, as a digit or as a word; in English the assistant wrote no
       sentence for the student; in science no message before the end states the explanation; every message is
       Hebrew and short. Write each thing that does not meet into `notes.md`: what was seen, at which width, and
       the line of the architecture it breaks.
-- [ ] Fix each finding as Decisions says, one commit per fix, and send the tester over that flow again. A
+- [x] Fix each finding as Decisions says, one commit per fix, and send the tester over that flow again. A
       finding in the contract, a root file or a dependency goes to Kfir.
-- [ ] Stop the server; nothing listens on 3000 or 4200.
+- [x] Stop the server; nothing listens on 3000 or 4200.
 
 Verify: `npm run check`; every row of the walk passed after the last fix.
 Commit: `chore(delivery): walk every exercise with both sides` when green, with `-- dev/active/la-delivery`. Each
