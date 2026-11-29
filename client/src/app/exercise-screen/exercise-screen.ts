@@ -1,0 +1,162 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import type {
+  AnswerStatus,
+  AssistantResponse,
+  PublicExercise,
+  StudentAction,
+} from '../../../../shared/api';
+import { ApiService } from '../api.service';
+import { TextWithMath } from '../text-with-math';
+
+// The server refuses a longer answer (section 6 of ARCHITECTURE.md); the textarea stops the student first.
+// The constant is the client's own, because `shared/` holds types only.
+const answerMaxLength = 1000;
+// The highest help level (section 11): a hint shows its level out of this one.
+const maxHelpLevel = 3;
+
+// One line of the feed. The type describes the screen, not the contract: the server never sees it.
+type FeedEntry =
+  | { kind: 'answer'; entryNumber: number; answer: string }
+  | { kind: 'helpRequest'; entryNumber: number }
+  | {
+      kind: 'assistantMessage';
+      entryNumber: number;
+      message: string;
+      status: AnswerStatus | null;
+      helpLevel: number;
+    };
+
+@Component({
+  selector: 'app-exercise-screen',
+  imports: [FormsModule, RouterLink, TextWithMath],
+  templateUrl: './exercise-screen.html',
+  styleUrl: './exercise-screen.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ExerciseScreen {
+  private readonly api = inject(ApiService);
+
+  // `:id` of the route, through the input binding of the router.
+  readonly id = input.required<string>();
+
+  // null until the list arrives. The contract has no route for one exercise, so the screen asks for all.
+  private readonly exercises = signal<PublicExercise[] | null>(null);
+  protected readonly hasFailed = signal(false);
+  protected readonly isLoading = computed(() => this.exercises() === null && !this.hasFailed());
+  protected readonly exercise = computed(() =>
+    this.exercises()?.find((exercise) => exercise.id === this.id()),
+  );
+
+  // A reload of the page is a new session: the id lives in this screen only.
+  private readonly sessionId = signal(crypto.randomUUID());
+  protected readonly feed = signal<FeedEntry[]>([]);
+  protected readonly answer = signal('');
+  protected readonly isAnswerEmpty = computed(() => this.answer().trim() === '');
+
+  protected readonly answerMaxLength = answerMaxLength;
+  protected readonly maxHelpLevel = maxHelpLevel;
+
+  // Not shown by the template, so a plain field: it only gives each entry a number for `track`.
+  private lastEntryNumber = 0;
+
+  private readonly answerArea = viewChild<ElementRef<HTMLElement>>('answerArea');
+
+  constructor() {
+    this.api.getExercises().subscribe({
+      next: (exercises) => this.exercises.set(exercises),
+      error: () => this.hasFailed.set(true),
+    });
+
+    // After a new entry is drawn, the end of the screen comes into view: the newest entry sits right above
+    // the input, so the student sees the message and the place to answer it together.
+    afterRenderEffect({
+      read: () => {
+        if (this.feed().length === 0) {
+          return;
+        }
+        this.answerArea()?.nativeElement.scrollIntoView({ block: 'nearest' });
+      },
+    });
+  }
+
+  protected checkAnswer(): void {
+    if (this.isAnswerEmpty()) {
+      return;
+    }
+    this.sendStudentAction({
+      action: 'answer',
+      sessionId: this.sessionId(),
+      answer: this.answer().trim(),
+    });
+  }
+
+  protected askForHelp(): void {
+    this.sendStudentAction({ action: 'help', sessionId: this.sessionId() });
+  }
+
+  protected startOver(): void {
+    this.sessionId.set(crypto.randomUUID());
+    this.feed.set([]);
+    this.answer.set('');
+  }
+
+  private sendStudentAction(studentAction: StudentAction): void {
+    this.api.sendStudentAction(this.id(), studentAction).subscribe({
+      next: (assistantResponse) => {
+        this.addToFeed(studentAction, assistantResponse);
+        // A help click leaves the text alone: the student may be in the middle of an answer.
+        if (studentAction.action === 'answer') {
+          this.answer.set('');
+        }
+      },
+    });
+  }
+
+  // The student's entry and the assistant's entry arrive together, after the response.
+  private addToFeed(studentAction: StudentAction, assistantResponse: AssistantResponse): void {
+    const studentEntry = this.studentEntry(studentAction);
+    const assistantEntry: FeedEntry = {
+      kind: 'assistantMessage',
+      entryNumber: this.nextEntryNumber(),
+      message: assistantResponse.message,
+      status: assistantResponse.status,
+      helpLevel: assistantResponse.helpLevel,
+    };
+    this.feed.update((feed) => [...feed, studentEntry, assistantEntry]);
+  }
+
+  private studentEntry(studentAction: StudentAction): FeedEntry {
+    switch (studentAction.action) {
+      case 'answer':
+        return {
+          kind: 'answer',
+          entryNumber: this.nextEntryNumber(),
+          answer: studentAction.answer,
+        };
+      case 'help':
+        return { kind: 'helpRequest', entryNumber: this.nextEntryNumber() };
+      default: {
+        // A new student action in the contract fails the build here instead of falling through.
+        const unknownStudentAction: never = studentAction;
+        return unknownStudentAction;
+      }
+    }
+  }
+
+  private nextEntryNumber(): number {
+    this.lastEntryNumber += 1;
+    return this.lastEntryNumber;
+  }
+}

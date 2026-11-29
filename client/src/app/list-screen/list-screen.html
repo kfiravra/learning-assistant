@@ -10,9 +10,9 @@
       <ul>
         @for (exercise of subject.exercises; track exercise.id) {
           <li>
-            <a class="exercise-link" [routerLink]="['/exercise', exercise.id]">{{
-              exercise.title
-            }}</a>
+            <a class="exercise-link" [routerLink]="['/exercise', exercise.id]"
+              ><app-text-with-math [text]="exercise.title"
+            /></a>
           </li>
         }
       </ul>

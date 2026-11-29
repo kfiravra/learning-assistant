@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import type { PublicExercise } from '../../../../shared/api';
 import { ApiService } from '../api.service';
+import { TextWithMath } from '../text-with-math';
 
 interface SubjectWithExercises {
   subjectId: string;
@@ -29,7 +30,7 @@ function groupBySubject(exercises: PublicExercise[]): SubjectWithExercises[] {
 
 @Component({
   selector: 'app-list-screen',
-  imports: [RouterLink],
+  imports: [RouterLink, TextWithMath],
   templateUrl: './list-screen.html',
   styleUrl: './list-screen.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
