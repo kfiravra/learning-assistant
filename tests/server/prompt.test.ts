@@ -413,7 +413,7 @@ describe('the screening request', () => {
       '- profanity, also masked (sh*t) or misspelled;',
       '- crude or vulgar talk;',
       '- an insult, also one about an animal or a thing;',
-      '- a group identity used as a joke or as an insult;',
+      '- a group identity used as a joke or as an insult: a word for a religion, a nation, a skin colour, a sexual\n  orientation or a disability that is stuck on an animal, on a thing or on another person.',
       '- sexual content;',
       '- violence.',
       'When in doubt, the text is not fit.',
