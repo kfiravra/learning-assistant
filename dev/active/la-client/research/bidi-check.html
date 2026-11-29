@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>bidi check</title>
+  </head>
+  <body>
+    <p id="subtraction">חשבו: 92 - 57</p>
+    <p id="addition">חשבו: 47 + 38</p>
+    <p id="equation">פתרו את המשוואה: 3x + 4 = 19</p>
+    <p id="hint">כמה זה 90 - 50?</p>
+    <p id="isolated">חשבו: <span dir="ltr">92 - 57</span></p>
+    <pre id="result" dir="ltr"></pre>
+    <script>
+      // Where on the line does a piece of the text start, measured from the left edge?
+      function leftEdgeOf(paragraphId, piece) {
+        const paragraph = document.getElementById(paragraphId);
+        const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const at = node.data.indexOf(piece);
+          if (at === -1) continue;
+          const range = document.createRange();
+          range.setStart(node, at);
+          range.setEnd(node, at + piece.length);
+          return Math.round(range.getBoundingClientRect().left);
+        }
+        return null;
+      }
+      const cases = [
+        ['subtraction', '92', '57'],
+        ['addition', '47', '38'],
+        ['equation', '3x', '19'],
+        ['hint', '90', '50'],
+        ['isolated', '92', '57'],
+      ];
+      const lines = cases.map(([id, first, second]) => {
+        const a = leftEdgeOf(id, first);
+        const b = leftEdgeOf(id, second);
+        const shown = a < b ? `${first} ... ${second}` : `${second} ... ${first}`;
+        return `${id}: left edge of ${first} = ${a}, of ${second} = ${b} -> read left to right: ${shown}`;
+      });
+      document.getElementById('result').textContent = lines.join('\n');
+    </script>
+  </body>
+</html>

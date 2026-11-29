@@ -211,7 +211,9 @@ with `+` and `-` between them; decimals with a dot; no brackets, no division, no
 |---|---|
 | a number alone, `x = n` or `n = x` | `correct` when n is the solution, else `incorrect` |
 | another readable equation with x | `partial` when it has the same solution, else `incorrect` |
-| a sum of numbers with no x and no `=` (`70 + 15`) | `partial` when its value is the solution, else `incorrect` |
+| an equation with no x whose two sides are not equal (`47 + 38 = 75`) | `incorrect` |
+| an equation with no x whose two sides are equal | `correct` when one side is a number alone and it is the solution (`47 + 38 = 85`); `partial` when the value of the sides is the solution (`47 + 38 = 70 + 15`); otherwise `unclear` (`40 + 30 = 70`) |
+| a sum of numbers with no x and no `=` | `partial` when its value is the solution (`70 + 15`); otherwise `unclear` (`40 + 30`, `19 - 4`) |
 | anything else | `unclear` |
 
 The solution of a math exercise must not appear as a number in its own instructions (5 is not in
@@ -239,8 +241,8 @@ with a fixed message. An answer that only the LLM can check, or a help click, an
 
 The fixed messages, in Hebrew, in one place in the engine: correct `נכון! פתרתם את התרגיל.`; partial
 `צעד נכון. המשיכו.`; incorrect without the LLM `לא נכון. נסו שוב, או בקשו רמז.`; unclear without the LLM
-`לא הצלחתי לקרוא את התשובה. כתבו מספר או משוואה.`; the safe sentence of the guard
-`אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.`
+`לא הצלחתי לבדוק את התשובה הזאת. כתבו את התשובה הסופית, או את הצעד הבא כמשוואה.`;
+the safe sentence of the guard `אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.`
 
 ## 9. The LLM (`server/engine/llm.ts`, `prompt.ts`, `tutor-rules.md`)
 
@@ -305,7 +307,7 @@ session, so it starts at 0 again.
 
 ## 12. The client (`client/`)
 
-- Angular, latest stable: standalone components, signals, `HttpClient`. Two routes: `/` and `/exercise/:id`.
+- Angular 21 (LTS): standalone components, signals, `HttpClient`. Two routes: `/` and `/exercise/:id`.
 - `ApiService`: health, the list of exercises, send an action.
 - The list screen: the exercises, grouped by subject.
 - The exercise screen: the instructions at the top; the feed; at the bottom one textarea (`dir="auto"`) and
@@ -399,7 +401,8 @@ sign-in, deployment.
 ## 16. The work plan: four tasks
 
 Each task is one Claude Code session with its own task plan in `dev/`, so no session has to hold the whole
-project in its context.
+project in its context. Each task is its own branch and pull request, merged into `main` by Kfir:
+`feat/contract`, `feat/server`, `feat/client` and `feat/delivery`.
 
 | task | owns | copies sections | verify |
 |---|---|---|---|
@@ -409,10 +412,10 @@ project in its context.
 | 4. e2e, review, delivery | `tests/e2e/**`, `tests/live/**`, `docs/scenarios.md`, and fixes anywhere | 1, 14 | `npm run check`, `npm run e2e` and `npm run test:live`; a fresh clone |
 
 Task 1 installs every dependency that a later task needs (Express, `openai`, `dotenv`, `tsx`, Vitest,
-supertest, Angular, Playwright with its browser) and writes every script. When it ends, the root files and
-`shared/api.ts` are frozen.
+supertest, Angular, Playwright with its browser, `concurrently`, Prettier) and writes every script. When it
+ends, the root files and `shared/api.ts` are frozen.
 
-Tasks 2 and 3 run at the same time, in two sessions in the same folder:
+Tasks 2 and 3 run at the same time, in two git worktrees, not in the same folder:
 
 - A task edits only what it owns. A change it needs elsewhere (the contract, a root file, a dependency): stop
   and ask Kfir.
