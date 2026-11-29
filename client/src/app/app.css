@@ -1,16 +1,32 @@
+.app-header {
+  background: var(--surface);
+  border-block-end: 1px solid var(--line);
+}
+
+.app-name {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.app-name:hover {
+  color: var(--accent);
+}
+
+.missing-key {
+  background: var(--notice-surface);
+  border-block-end: 1px solid var(--notice-line);
+  color: var(--notice-text);
+}
+
+.missing-key p {
+  padding-block: 0.625rem;
+}
+
 main {
-  max-inline-size: 40rem;
-  margin-inline: auto;
-  padding-block: 2rem;
-  padding-inline: 1rem;
-}
-
-h1 {
-  margin-block: 0 0.5rem;
-  font-size: 1.75rem;
-  line-height: 1.3;
-}
-
-.health {
-  margin: 0;
+  padding-block: 1.75rem 3rem;
 }

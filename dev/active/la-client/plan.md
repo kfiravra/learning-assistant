@@ -97,37 +97,37 @@ client/src/app/text-with-math.ts             splitMathRuns and the TextWithMath 
 
 ### Phase 1: ApiService and the list screen
 
-- [ ] Gate: task 1 has landed. `shared/api.ts` exists and agrees with section 6 below (`PublicExercise`,
+- [x] Gate: task 1 has landed. `shared/api.ts` exists and agrees with section 6 below (`PublicExercise`,
       `StudentAction`, `AssistantResponse`, the health response, the four statuses, the error codes);
       `package.json` has the `build` script; `client/` holds the shell on Angular 21 (section 12) and
       `node_modules` is installed; `.gitignore` also lists `.playwright-mcp/` (the Playwright MCP server writes
       snapshots there), `test-results/` and `playwright-report/`: task 1 writes those lines, and this task only
       checks them. Something missing or different: stop and ask Kfir.
-- [ ] Write into `notes.md`: the Angular version, the type names of the contract, how the shell imports `shared/`
+- [x] Write into `notes.md`: the Angular version, the type names of the contract, how the shell imports `shared/`
       (an alias or a relative path), the file naming of the shell, where `angular.json` and the proxy file sit.
-- [ ] Check current Angular practice with the Angular CLI MCP server, before the first component: `list_projects`,
+- [x] Check current Angular practice with the Angular CLI MCP server, before the first component: `list_projects`,
       then `get_best_practices` with the workspace path, then `search_documentation` with the version of the
       workspace (21) for `provideHttpClient`, `withComponentInputBinding`, `HttpErrorResponse` and zoneless change
       detection. Read `searchedVersion` in every result. An API that the installed version no longer has: use
       the current one and note it. A convention that differs from `.claude/rules/angular.md`: the rule file wins;
       note it.
-- [ ] `git config user.name` is `Kfir Avraham`, `git config user.email` is `avraham.kfir.dev@gmail.com`,
+- [x] `git config user.name` is `Kfir Avraham`, `git config user.email` is `avraham.kfir.dev@gmail.com`,
       `git config core.hooksPath` is `.claude/hooks/git` (all three held on 2026-11-29).
-- [ ] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
-- [ ] `app.config.ts`: `provideRouter(routes, withComponentInputBinding())` and `provideHttpClient()`.
-- [ ] `ApiService` (`providedIn: 'root'`, `inject(HttpClient)`): `getHealth()`, `getExercises()`,
+- [x] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
+- [x] `app.config.ts`: `provideRouter(routes, withComponentInputBinding())` and `provideHttpClient()`.
+- [x] `ApiService` (`providedIn: 'root'`, `inject(HttpClient)`): `getHealth()`, `getExercises()`,
       `sendStudentAction(exerciseId, studentAction)`. Relative URLs under `/api`. The types come from
       `shared/api.ts` with `import type`; none is declared again. No other file uses `HttpClient`.
-- [ ] The shell: the header with the name `עוזר למידה` as a link to `/`, then `<main>` with the router outlet.
+- [x] The shell: the header with the name `עוזר למידה` as a link to `/`, then `<main>` with the router outlet.
       The placeholder content of the generated shell goes.
-- [ ] The list screen on `/`: it asks for the exercises once. Three states, each a signal or a `computed()`:
+- [x] The list screen on `/`: it asks for the exercises once. Three states, each a signal or a `computed()`:
       loading (`טוען…`), failed (`משהו השתבש. נסו שוב.`), loaded. Loaded shows the heading `תרגילים`, then for
       each subject a heading with `subjectName` and its exercises as links to `/exercise/:id` that show `title`.
       The grouping is a `computed()`; the order is the order the server returned.
-- [ ] `styles.css`: the base look. A system font stack, calm colours with AA contrast, one visible
+- [x] `styles.css`: the base look. A system font stack, calm colours with AA contrast, one visible
       `:focus-visible` outline for links, buttons and the textarea, one centred column with a maximum inline
       size, logical properties only.
-- [ ] `npm run build` is green. Tick the steps, update `notes.md`.
+- [x] `npm run build` is green. Tick the steps, update `notes.md`.
 
 Verify: `npm run build` (or `/check client/`)
 Commit: `feat(client): the api service and the list screen` when green, with `-- client/ dev/active/la-client/`

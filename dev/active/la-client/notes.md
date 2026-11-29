@@ -1,18 +1,15 @@
 # la-client: the Angular client notes
 ## State
-Phase 1 not started. The plan was written on 2026-11-29 before task 1 (contract) landed: `shared/api.ts`,
-`package.json` and `client/` were not in the folder, so the plan follows ARCHITECTURE.md section 6.
+Phase 1 is done and the build is green: `ApiService` with its three calls, the shell with the header, and the
+list screen on `/`. Phase 2 is next.
 ## Next
-1. Run the gate of Phase 1: `shared/api.ts`, the `build` script in `package.json` and the shell on Angular 21 in
-   `client/` exist, `shared/api.ts` agrees with section 6 as copied at the end of `plan.md`, and `.gitignore`
-   lists `.playwright-mcp/`, `test-results/` and `playwright-report/`. Something missing or different: stop and
-   ask Kfir.
-2. Angular CLI MCP server: `list_projects`, `get_best_practices` with the workspace path, then the
-   `search_documentation` queries that Phase 1 names. Write the version and what differs from
-   `.claude/rules/angular.md` into the Log.
-3. `client/src/index.html` (`lang`, `dir`, the title), `app.config.ts`, then `ApiService`.
+1. Angular CLI MCP server, `search_documentation` with version 21 for what the exercise screen needs: a textarea
+   bound to a signal, a route parameter as `input()`, `viewChild` with an effect after render, and an
+   exhaustive `@switch`.
+2. `app.routes.ts`: `/exercise/:id` and the redirect of any other path to `/`.
+3. `text-with-math.ts`, then the exercise screen.
 ## Blockers
-Task 1 (contract) has not landed in this folder. Phase 1 starts after it.
+None.
 ## Last reviewed
 (none)
 ## Log
@@ -48,3 +45,31 @@ Task 1 (contract) has not landed in this folder. Phase 1 starts after it.
   is `incorrect`, `30 + 5` is `partial`, `35` is `correct`).
 - 2026-11-29 the latest `@angular/core` on npm is 22.3.0. Node on this machine is v22.16.0. The git identity and
   `core.hooksPath` are set as CLAUDE.md asks.
+- 2026-11-29 the gate of Phase 1 passed, on the branch `feat/client` at `ec048d8` (task 1 merged as pull request
+  1). `shared/api.ts` agrees with section 6 as copied in `plan.md`; `package.json` has `build`
+  (`cd client && ng build`); `.gitignore` lists `.playwright-mcp/`, `test-results/` and `playwright-report/`.
+  What the shell holds:
+  - Angular 21.2.26 (`@angular/core`), the CLI and `@angular/build` 21.2.31. One `node_modules`, at the root.
+    `@angular/forms` is installed.
+  - The type names of the contract: `PublicExercise`, `StudentAction`, `AnswerStatus`, `AssistantResponse`,
+    `HealthResponse`, `ErrorCode`, `ErrorResponse`.
+  - `shared/` is imported by a relative path with `import type` (`../../../shared/api` from `client/src/app/`);
+    there is no alias.
+  - File names have no `.component` suffix: `app.ts`, `app.html`, `app.css`, `api.service.ts`; the class of
+    the shell is `App`. So the screens are `list-screen.ts` with the class `ListScreen`, and so on.
+  - `client/angular.json` and `client/proxy.conf.json` sit in `client/`; the proxy sends `/api/**` to 3000.
+- 2026-11-29 the Angular CLI MCP server with the workspace: `list_projects` gives `frameworkVersion` 21;
+  `get_best_practices` with the workspace path gives the same guide as without it. `search_documentation` with
+  version 21 for `provideHttpClient`, `withComponentInputBinding`, `HttpErrorResponse` and zoneless change
+  detection: `searchedVersion` is 21 in all four. Zoneless is the default in v21 and the shell does not call
+  `provideZoneChangeDetection`; an input with no matching route value is `undefined`; `HttpErrorResponse.error`
+  is typed `any` and holds the body of the failed response. No API is gone and nothing differs from
+  `.claude/rules/angular.md` beyond the three preferences that Decisions already name.
+- 2026-11-29 where the shell of task 1 and the plan differ, all inside `client/`, settled the way the plan says:
+  the method `health()` of `ApiService` became `getHealth()`; `index.html` already had `lang`, `dir` and the
+  title, so that step changed nothing; the shell already asked for the health and showed three lines
+  (`העוזר זמין.`, the line for a missing key, `אין חיבור לשרת.`), and only the line for a missing key stays.
+- 2026-11-29 Phase 1 done, `npm run build` green. The links of the list lead to `/exercise/:id`, a route that
+  Phase 2 adds. The line for a missing key came with the shell of task 1 and stayed in the shell; Phase 3 gives
+  it its place in the look. CSS class names are kebab-case (`exercise-link`), the convention of CSS; the colours
+  are custom properties in `styles.css`, each text pair checked at 4.5 to 1 or more.

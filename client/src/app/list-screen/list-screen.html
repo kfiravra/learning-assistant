@@ -1,0 +1,21 @@
+@if (isLoading()) {
+  <p class="list-state">טוען…</p>
+} @else if (hasFailed()) {
+  <p class="list-state list-failed" role="alert">משהו השתבש. נסו שוב.</p>
+} @else {
+  <h1>תרגילים</h1>
+  @for (subject of subjects(); track subject.subjectId) {
+    <section class="subject">
+      <h2>{{ subject.subjectName }}</h2>
+      <ul>
+        @for (exercise of subject.exercises; track exercise.id) {
+          <li>
+            <a class="exercise-link" [routerLink]="['/exercise', exercise.id]">{{
+              exercise.title
+            }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
