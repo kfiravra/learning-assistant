@@ -315,24 +315,24 @@ Commit: `feat(server): the shell with the configuration and the health route` wh
 
 ### Phase 3: the client shell
 
-- [ ] Read `.claude/rules/angular.md`.
-- [ ] Generate the application outside the repository (inside it `ng new` would write a second
+- [x] Read `.claude/rules/angular.md`.
+- [x] Generate the application outside the repository (inside it `ng new` would write a second
       `package.json`), in the scratchpad:
       `npx -y @angular/cli@21.2.31 new client --skip-install --skip-git --skip-tests --style css --ssr false --ai-config none --defaults --interactive=false`.
       Copy into `client/` only `angular.json`, `tsconfig.json`, `tsconfig.app.json`, `public/` and `src/`.
       Do not copy `package.json`, `.gitignore`, `.prettierrc`, `.editorconfig`, `README.md`, `.vscode/` and
       `tsconfig.spec.json` (section 14 has no client unit tests).
-- [ ] `client/angular.json`: `$schema` points at `../node_modules/...`; `"cli"` gets `"analytics": false`;
+- [x] `client/angular.json`: `$schema` points at `../node_modules/...`; `"cli"` gets `"analytics": false`;
       the `serve` target gets `"options": { "proxyConfig": "proxy.conf.json" }`. Nothing else changes.
-- [ ] Angular CLI MCP server: `list_projects` (it finds `client/angular.json`), then `get_best_practices`
+- [x] Angular CLI MCP server: `list_projects` (it finds `client/angular.json`), then `get_best_practices`
       with that workspace path, then `search_documentation` for the proxy file of the dev server and for
       the simplest way to show an HTTP response through a signal. Note the choice in `notes.md`.
-- [ ] `client/proxy.conf.json`: `/api/**` goes to `http://localhost:3000`.
-- [ ] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
-- [ ] `client/src/app/app.config.ts`: add `provideHttpClient()`. The routes stay empty: they are task 3's.
-- [ ] `client/src/app/api.service.ts`: `ApiService` with `health()` only, the one place that uses
+- [x] `client/proxy.conf.json`: `/api/**` goes to `http://localhost:3000`.
+- [x] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
+- [x] `client/src/app/app.config.ts`: add `provideHttpClient()`. The routes stay empty: they are task 3's.
+- [x] `client/src/app/api.service.ts`: `ApiService` with `health()` only, the one place that uses
       `HttpClient`; `HealthResponse` comes with `import type` from `../../../shared/api`.
-- [ ] `client/src/app/app.ts`, `app.html`, `app.css` and `src/styles.css`: replace the generated placeholder
+- [x] `client/src/app/app.ts`, `app.html`, `app.css` and `src/styles.css`: replace the generated placeholder
       page with the heading and the one health line of the Decisions; every value the template shows is a
       signal; `OnPush`; `inject()`; `@if`; logical CSS only; readable at 390 wide.
 

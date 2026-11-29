@@ -2,12 +2,13 @@
 
 ## State
 
-Phases 1 and 2 done on the branch `feat/contract`: one install, the eight scripts, the contract, and a server
-that reads its configuration and answers `GET /api/health`. Phase 3 not started.
+Phases 1 to 3 done on the branch `feat/contract`: one install, the eight scripts, the contract, a server that
+reads its configuration and answers `GET /api/health`, and an Angular application that builds and shows the
+health. Phase 4, the gate, not started.
 
 ## Next
 
-1. Phase 3, first step: read `.claude/rules/angular.md`, then generate the application in the scratchpad.
+1. Phase 4, first step: `npm run check`, then `npm start` and the four `curl` checks.
 
 ## Blockers
 
@@ -15,7 +16,9 @@ that reads its configuration and answers `GET /api/health`. Phase 3 not started.
 
 ## Last reviewed
 
-(none)
+- 2026-11-29 the tester agent, the shell page on http://localhost:4200 at 1280 and at 390: every expectation
+  held. Screenshots: `screenshots/shell-1280.png`, `screenshots/shell-390.png`,
+  `screenshots/exercise-route-1280.png`.
 
 ## Facts for the README (Kfir's text)
 
@@ -80,3 +83,32 @@ that reads its configuration and answers `GET /api/health`. Phase 3 not started.
 - 2026-11-29 the audit of `npm install`: the one critical finding is `vitest` through `@vitest/mocker` (a file
   can be read when the Vitest UI server listens; nothing here starts it), fixed only above the 4.0 range that
   the Decisions hold. The other direct one is `@angular/cli` through `pacote`, moderate.
+- 2026-11-29 phase 3, the generated application: `ng new` 21.2.31 in the scratchpad, with the flags of the
+  plan. Copied into `client/`: `angular.json`, `tsconfig.json`, `tsconfig.app.json`, `public/` and `src/`.
+  With `--skip-tests` the generated `angular.json` has no `test` target, and the generated `.prettierrc` is
+  identical to the one at the root. `angular.json` changed in three places only: `$schema`, `analytics`,
+  `proxyConfig`.
+- 2026-11-29 phase 3, the Angular CLI MCP server. `list_projects`: one workspace, `client/angular.json`,
+  framework 21. The proxy (v21.angular.dev/tools/cli/serve#proxying-to-a-backend-server): with the Vite dev
+  server `/api/**` matches every path below `/api`, `/api` alone matches only itself, and a change needs a
+  restart of `ng serve`. The `"secure": false` of the documented example is left out: the target is http.
+- 2026-11-29 decision, phase 3, how an HTTP response reaches the page: `ApiService.health()` returns the
+  Observable of `HttpClient`, and the component subscribes and sets two signals, `health` and `healthFailed`.
+  Rejected: `httpResource` (v21.angular.dev/guide/http/http-resource marks it experimental, and tells not to
+  use it for a POST, which task 3 needs); `toSignal` (v21.angular.dev/ecosystem/rxjs-interop: an error of
+  the Observable is thrown when the signal is read, so "no connection" would need RxJS operators). The same
+  subscribe-and-set serves the action of task 3.
+- 2026-11-29 phase 3, kept from the generated application: `provideRouter(routes)` with the empty
+  `app.routes.ts`, and `<router-outlet />` under the page of the shell, so task 3 adds routes and replaces
+  the page.
+- 2026-11-29 seen on this machine, not in the repository: the Console Ninja extension of the editor
+  (`~/.console-ninja/.bin` is on the `PATH`) patches files in `node_modules` (`vite/bin/vite.js`, two workers
+  of `@angular/build`) and injects its script into the dev page on 4200. `client/dist` has no trace of it.
+- 2026-11-29 phase 3, the Verify. `npm run build` is green (209 kB, `client/dist/client/browser/index.html`).
+  With `npm run dev`, `curl localhost:4200/api/health` answers `{"status":"ok","llm":false}` through the
+  proxy and `/api/nope` answers 404 `not_found`. The tester agent at 1280 and at 390: the heading and the
+  line `אין מפתח API...`, `lang="he"` and `dir="rtl"`, the full stop on the correct side of `API`, no
+  horizontal scroll (1280/1280 and 390/390), a margin of 16px at 390, no error and no warning in the
+  console, one `GET /api/health` with 200. For task 3: with the empty routes `/exercise/equation-1` shows
+  the page of the shell, the address becomes `/` and the console has `NG04002: Cannot match any routes`.
+  Both ports were free after the stop.
