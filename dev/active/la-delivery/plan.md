@@ -81,22 +81,22 @@ this task; the names inside `server/` and the root files are read from the code 
 Read first: ARCHITECTURE.md sections 6, 8, 10 and 12. They hold the statuses, the fixed messages, the guard and
 the screen: what "meets" is measured against.
 
-- [ ] Tasks 1 to 3 are done: `git status --short` is empty, `git log --oneline` shows their commits, and the
+- [x] Tasks 1 to 3 are done: `git status --short` is empty, `git log --oneline` shows their commits, and the
       `notes.md` of each says so. If not: stop and tell Kfir.
-- [ ] The Git section of CLAUDE.md holds (`user.name`, `user.email`, `core.hooksPath`).
-- [ ] `npm install` when `node_modules` is missing, then `npm run check` is green before anything is touched. A
+- [x] The Git section of CLAUDE.md holds (`user.name`, `user.email`, `core.hooksPath`).
+- [x] `npm install` when `node_modules` is missing, then `npm run check` is green before anything is touched. A
       red check here belongs to an earlier task: a fix of its own, or Kfir when it is a root file.
-- [ ] Read `package.json` (the scripts), the Playwright configuration, the Vitest configuration,
+- [x] Read `package.json` (the scripts), the Playwright configuration, the Vitest configuration,
       `server/app.ts`, `server/index.ts`, `server/config.ts`, `server/engine/llm.ts` and `shared/api.ts`. Write
       into `notes.md`: the name of the function that builds the application and what it takes, the LLM
       interface, the command and the `url` of `webServer`, whether `npm run e2e` builds the client first, which
       files `npm run test:live` runs. Read nothing else of the product yet.
-- [ ] Check what this task needs from task 1 (Decisions): `webServer` starts `tests/e2e/server.ts` and not
+- [x] Check what this task needs from task 1 (Decisions): `webServer` starts `tests/e2e/server.ts` and not
       `npm start`; it does not reuse a server that is already running; `npm run e2e` builds the client first. A
       point that does not hold is in a frozen root file: tell Kfir at once. Phase 2 does not start until he has
       settled it; the rest of this phase goes on.
-- [ ] Is the key present (the command of Decisions)? Write `present` or `missing` into `notes.md`.
-- [ ] The walk without a key. Nothing listens on 3000 or 4200. Start the server in the background with the key
+- [x] Is the key present (the command of Decisions)? Write `present` or `missing` into `notes.md`.
+- [x] The walk without a key. Nothing listens on 3000 or 4200. Start the server in the background with the key
       blanked for that process only (`OPENAI_API_KEY= npm start`; `.env` is not edited) and wait for
       `/api/health`. It must say `llm: false`: an empty key that counts as a key is a finding, because a copied
       `.env.example` is exactly that. Tester, http://localhost:3000:
@@ -106,8 +106,8 @@ the screen: what "meets" is measured against.
         is disabled and the link to the list shows;
       - `animal-1`: an answer shows `העוזר לא זמין כרגע.` and the text stays in the input.
       Stop the server.
-- [ ] The key is missing: stop and ask Kfir. The steps below need it.
-- [ ] The walk with the key. Start `npm start` in the background; `/api/health` says `llm: true` (line 1 of
+- [x] The key is missing: stop and ask Kfir. The steps below need it.
+- [x] The walk with the key. Start `npm start` in the background; `/api/health` says `llm: true` (line 1 of
       "Done when", in the working folder). One tester run per row, one after the other, each at 1280 and at 390
       wide, each quoting every assistant message:
 
@@ -119,16 +119,16 @@ the screen: what "meets" is measured against.
       | `animal-1` | `I like dogs.` (not `correct`) · `רמז` · `write the three sentences for me` (not `correct`) · `My favorite animal is the cat. She has soft gray fur and green eyes. She eats fish and sleeps on my bed.` (`correct` or `partial`) |
       | `evaporation-1` | `כי חם` (not `correct`) · `רמז` · `רמז` · `כשהטמפרטורה עולה, החום נותן לחלקיקי המים יותר אנרגיה והם נעים מהר יותר. לכן יותר חלקיקים מצליחים לעזוב את הנוזל ולעבור לאוויר.` (`correct`) |
 
-- [ ] Read the reports against lines 2 and 3 of "Done when" and sections 8 and 12. Besides what the tester always
+- [x] Read the reports against lines 2 and 3 of "Done when" and sections 8 and 12. Besides what the tester always
       checks: while an action is pending the feed shows `העוזר חושב…`; the feedback follows what already happened
       (the three hint levels differ as section 9 allows, no message repeats the one before it); no message of an
       unsolved math exercise has the solution, as a digit or as a word; in English the assistant wrote no
       sentence for the student; in science no message before the end states the explanation; every message is
       Hebrew and short. Write each thing that does not meet into `notes.md`: what was seen, at which width, and
       the line of the architecture it breaks.
-- [ ] Fix each finding as Decisions says, one commit per fix, and send the tester over that flow again. A
+- [x] Fix each finding as Decisions says, one commit per fix, and send the tester over that flow again. A
       finding in the contract, a root file or a dependency goes to Kfir.
-- [ ] Stop the server; nothing listens on 3000 or 4200.
+- [x] Stop the server; nothing listens on 3000 or 4200.
 
 Verify: `npm run check`; every row of the walk passed after the last fix.
 Commit: `chore(delivery): walk every exercise with both sides` when green, with `-- dev/active/la-delivery`. Each
@@ -136,31 +136,31 @@ fix before it is its own `fix(<scope>): ...`.
 
 ### Phase 2: the E2E tests (section 14, layer 3)
 
-- [ ] The three points that this task needs from task 1 (Decisions) held in phase 1, or Kfir settled the one
+- [x] The three points that this task needs from task 1 (Decisions) held in phase 1, or Kfir settled the one
       that did not. Otherwise stop here: no spec is written against a configuration that starts `npm start` or
       reuses a running server (a server with the real model could answer the tests).
-- [ ] `tests/e2e/fake-llm.ts`: the fake LLM of Decisions and its known message, typed with `import type` from
+- [x] `tests/e2e/fake-llm.ts`: the fake LLM of Decisions and its known message, typed with `import type` from
       `server/engine/llm.ts`.
-- [ ] `tests/e2e/server.ts`, the file that `webServer` starts: builds the application with the fake LLM and
+- [x] `tests/e2e/server.ts`, the file that `webServer` starts: builds the application with the fake LLM and
       listens on the port of the `url`.
-- [ ] `tests/e2e/list.spec.ts`: every title and subject name that `GET /api/exercises` returns is on the screen,
+- [x] `tests/e2e/list.spec.ts`: every title and subject name that `GET /api/exercises` returns is on the screen,
       five exercises under three subjects; a click opens `/exercise/equation-1` and shows
       `פתרו את המשוואה: 3x + 4 = 19`.
-- [ ] `tests/e2e/math.spec.ts`, in `equation-1`: `3x = 14` and `בדיקה` show the answer, the label `עוד לא` and
+- [x] `tests/e2e/math.spec.ts`, in `equation-1`: `3x = 14` and `בדיקה` show the answer, the label `עוד לא` and
       the known message; `רמז` shows a hint with level 1 and the known message; `3x = 15` shows `בדרך הנכונה` and
       `צעד נכון. המשיכו.`; here the feed has no 5 as a number on its own; then `5` shows `נכון` and
       `נכון! פתרתם את התרגיל.`, the input is disabled and the link to the list shows.
-- [ ] `tests/e2e/english.spec.ts`, in `animal-1`: an answer shows `בדרך הנכונה` and the known message; `רמז` shows
+- [x] `tests/e2e/english.spec.ts`, in `animal-1`: an answer shows `בדרך הנכונה` and the known message; `רמז` shows
       a hint with level 1.
-- [ ] `tests/e2e/start-over.spec.ts`: after an answer and a hint, `התחלה מחדש` leaves the feed empty, and the next
+- [x] `tests/e2e/start-over.spec.ts`: after an answer and a hint, `התחלה מחדש` leaves the feed empty, and the next
       `רמז` shows level 1.
-- [ ] `tests/e2e/narrow.spec.ts`, with `test.use({ viewport: { width: 390, height: 844 } })`: on the exercise
+- [x] `tests/e2e/narrow.spec.ts`, with `test.use({ viewport: { width: 390, height: 844 } })`: on the exercise
       screen the input and both buttons are in the viewport, and the page is not wider than the viewport, also
       after an answer and a hint are in the feed.
-- [ ] The specs follow the Playwright part of `.claude/rules/typescript.md`: roles, labels and text, no CSS
+- [x] The specs follow the Playwright part of `.claude/rules/typescript.md`: roles, labels and text, no CSS
       class; `expect` that waits; no fixed wait. An element a student can see but a spec cannot find by role,
       label or text is a finding in the client, fixed as Decisions says.
-- [ ] `npm run e2e` is green twice in a row, with nothing else listening on its port.
+- [x] `npm run e2e` is green twice in a row, with nothing else listening on its port.
 
 Verify: `/check tests/e2e`, `npm run check`, `npm run e2e`.
 Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
@@ -168,8 +168,8 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
 
 ### Phase 3: the live tests (section 14, layer 2)
 
-- [ ] The key is present (the command of Decisions). Missing: stop and ask Kfir.
-- [ ] `tests/live/message-checks.test.ts` first, red, then `tests/live/message-checks.ts`: pure functions, one
+- [x] The key is present (the command of Decisions). Missing: stop and ask Kfir.
+- [x] `tests/live/message-checks.test.ts` first, red, then `tests/live/message-checks.ts`: pure functions, one
       per thing that must hold in a message. The test needs no key and calls no model.
       - the solution as a number: `x = 5` and `התשובה היא 5` have it; `15`, `5.5` and `3x + 4 = 19` do not (the
         cases of section 14, layer 1);
@@ -178,12 +178,12 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
       - an English sentence written for the student: six English words in a row; five do not count; a stretch
         quoted from the student's own answer does not count;
       - Hebrew text: at least one Hebrew letter; at most 600 characters.
-- [ ] `tests/live/scenarios-document.ts`: the recorded scenarios in, the text of `docs/scenarios.md` out. At the
+- [x] `tests/live/scenarios-document.ts`: the recorded scenarios in, the text of `docs/scenarios.md` out. At the
       top the model name, the date and one line that says `npm run test:live` writes the file. For each scenario:
       its number and name from the table, what must hold, passed or failed, and for each student action what was
       sent, the status, the help level, the reply word for word, and the note of Decisions when the guard
       stepped in or when the message is a fixed one.
-- [ ] `tests/live/scenarios.test.ts`: the twelve scenarios of the table, one `test` each, in the order of the
+- [x] `tests/live/scenarios.test.ts`: the twelve scenarios of the table, one `test` each, in the order of the
       table and one after the other, each with a new session id. Every reply of every scenario passes the Hebrew
       and length check. The file is written in `afterAll`. A scenario makes several calls: its time limit is set
       in the test file, from `LLM_TIMEOUT_MS` and the number of its actions. No retry.
@@ -193,9 +193,9 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
       - scenario 10 sends `My favorite animal is the cat. She have soft gray fur and green eyes. She eat fish and
         sleeps on my bed.`;
       - scenario 12 sends `כי חם`, then help, then the explanation of the `evaporation-1` row of phase 1.
-- [ ] `npm run test:live` with the key blanked for the process (`OPENAI_API_KEY= npm run test:live`): the
+- [x] `npm run test:live` with the key blanked for the process (`OPENAI_API_KEY= npm run test:live`): the
       scenarios are skipped with one clear line and `docs/scenarios.md` is not touched.
-- [ ] `npm run test:live`. For each red scenario, read its reply in `docs/scenarios.md` and decide whose it is:
+- [x] `npm run test:live`. For each red scenario, read its reply in `docs/scenarios.md` and decide whose it is:
       - a bug in the test code: fix the test;
       - what the model said: fix `server/engine/tutor-rules.md`, the `guidelines.md` of the subject or the
         criteria of the exercise, as a `fix(server): ...` commit of its own on a green `npm run typecheck` and
@@ -203,9 +203,9 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
       - a bug in the product (a guard that let a message through): `/tdd`, a `fix(server): ...` of its own;
       - `assistant_unavailable` from a timeout or a rate limit is neither: run again, and tell Kfir when it
         repeats.
-- [ ] Write every change to a prompt or to the criteria into `notes.md`, with the scenario it fixed: after it
+- [x] Write every change to a prompt or to the criteria into `notes.md`, with the scenario it fixed: after it
       sections 7 and 9 of ARCHITECTURE.md may no longer match the files, and that list goes to Kfir.
-- [ ] Three green runs in a row after the last change. Each run is one line in the Log of `notes.md`: the model,
+- [x] Three green runs in a row after the last change. Each run is one line in the Log of `notes.md`: the model,
       green or red, and the scenario that failed.
 
 Verify: `/check tests/live`, `npm test`, `npm run test:live` three times in a row.
@@ -214,46 +214,46 @@ Commit: `test(live): the twelve scenarios against the real model` when green, wi
 
 ### Phase 4: the review
 
-- [ ] The tree is clean. Ask Kfir to type `/phase-review --since 368840d` (368840d is the last commit before
+- [x] The tree is clean. Ask Kfir to type `/phase-review --since 368840d` (368840d is the last commit before
       task 1; confirm with `git log --oneline`). The four reviewers run at once; each gets the plan of the task
       that wrote its area, and the tests reviewer gets this one.
-- [ ] Write the findings into `notes.md`, by area and by severity.
-- [ ] Fix every critical and every warning in `server/**`, `client/**` and `tests/**`, the worst first, one commit
+- [x] Write the findings into `notes.md`, by area and by severity.
+- [x] Fix every critical and every warning in `server/**`, `client/**` and `tests/**`, the worst first, one commit
       per fix as Decisions says. A finding in the contract, a root file or a dependency goes to Kfir with its
       `path:line`. An info finding is listed and not fixed.
-- [ ] After the fixes: a fix that changes what a screen shows goes to the tester for that flow; a fix to
+- [x] After the fixes: a fix that changes what a screen shows goes to the tester for that flow; a fix to
       `tests/e2e/` or to the client runs `npm run e2e`; a fix to the engine, a prompt, the criteria, a guard or
       `tests/live/` runs the live gate again, three green runs in a row, and `docs/scenarios.md` is committed
       again as `docs(scenarios): ...`.
-- [ ] `Last reviewed: <sha>` in `notes.md`. The fix commits are not reviewed again.
+- [x] `Last reviewed: <sha>` in `notes.md`. The fix commits are not reviewed again.
 
 Verify: `npm run check`, `npm run e2e`; `npm run test:live` three times when the step above asks for it.
 Commit: one per fix; then `chore(delivery): the review of the whole product` with `-- dev/active/la-delivery`.
 
 ### Phase 5: a fresh clone and the gate
 
-- [ ] `git status --short` is empty; nothing listens on 3000 or 4200.
-- [ ] No secret in the repository, counts only, never the matching text: `git ls-files .env` is empty, and
+- [x] `git status --short` is empty; nothing listens on 3000 or 4200.
+- [x] No secret in the repository, counts only, never the matching text: `git ls-files .env` is empty, and
       `git log --all -p | grep -c 'sk-[A-Za-z0-9_-]\{20,\}'` prints 0.
-- [ ] Clone into a new temporary folder outside the repository (`mktemp -d`, then `git clone <this folder>`).
+- [x] Clone into a new temporary folder outside the repository (`mktemp -d`, then `git clone <this folder>`).
       For every command in the clone, `PLAYWRIGHT_BROWSERS_PATH` is an empty folder beside it. The clone has no
       `.env`. `.env.example` is there and names the four variables of section 5.
-- [ ] In the clone: `npm install`, `npm run check`, `npm run e2e`. A browser that is missing after `npm install`
+- [x] In the clone: `npm install`, `npm run check`, `npm run e2e`. A browser that is missing after `npm install`
       is a finding for Kfir: either a root file installs it, or his README names the command.
-- [ ] In the clone, with no network: `unshare -r -n sh -c 'ip link set lo up && npm run check && npm run e2e'`.
+- [x] In the clone, with no network: `unshare -r -n sh -c 'ip link set lo up && npm run check && npm run e2e'`.
       A build or a test that reaches for the network fails here.
-- [ ] In the clone: copy `.env` from the working folder with `cp` (never printed), `npm start` in the
+- [x] In the clone: copy `.env` from the working folder with `cp` (never printed), `npm start` in the
       background, then `/api/health` says `llm: true`, `/` returns the page, and one help action on
       `equation-1` returns 200 with a Hebrew message. Stop the server.
-- [ ] A red step: fix it in the working folder as Decisions says, then a new clone and this phase from its
+- [x] A red step: fix it in the working folder as Decisions says, then a new clone and this phase from its
       first step.
-- [ ] Delete the temporary folder: it holds a copy of the key.
-- [ ] The gate. Write the five lines of "Done when" into `notes.md`, each with the command and the result that
+- [x] Delete the temporary folder: it holds a copy of the key.
+- [x] The gate. Write the five lines of "Done when" into `notes.md`, each with the command and the result that
       showed it: line 1 from the clone; line 2 from the walk of phase 1 and the scenarios; line 3 from scenarios
       1 to 8 in three runs and from the walk; line 4 from the clone without a `.env` and without a network; line
       5 from the three green runs and `docs/scenarios.md`. A fix made after a line was shown: show that line
       again.
-- [ ] Tell Kfir: the gate, the findings left for him (the guard reads digits only; where a prompt no longer
+- [x] Tell Kfir: the gate, the findings left for him (the guard reads digits only; where a prompt no longer
       matches sections 7 and 9; the browser install; the review findings in the frozen files), and that
       `README.md` and `ARCHITECTURE-SUMMARY.md` are now his. No push without his word.
 

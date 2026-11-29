@@ -28,6 +28,10 @@ const lineAfterRevealingMessage =
   'Your last message for this situation was not sent, because it gave the solution away. ' +
   'Write a new message that keeps to every rule and to the help level: no final answer, and nothing written for the student.';
 
+/** The last line of a request when the session already holds a message of the assistant. */
+const lineAgainstRepeating =
+  'Your earlier messages are above. Do not send any of them again word for word: put the help in other words.';
+
 // The path starts at this file, not at the working directory.
 const tutorRules = readFileSync(path.join(import.meta.dirname, 'tutor-rules.md'), 'utf8');
 
@@ -83,9 +87,15 @@ function judgedAnswerSchema(criteriaCount: number): LlmJsonSchema {
   };
 }
 
-/** A student who types a marker must not be able to close the marked text early. */
+/**
+ * A student who types a marker must not be able to close the marked text early. A marker with
+ * spaces or a line break inside its brackets is removed too: a model may read it as the marker.
+ */
 function withoutMarkers(studentText: string): string {
-  const withFewerMarkers = studentText.replace(new RegExp(`</?${markerName}>`, 'gi'), '');
+  const withFewerMarkers = studentText.replace(
+    new RegExp(`<\\s*/?\\s*${markerName}\\s*>`, 'gi'),
+    '',
+  );
   // Again until nothing changes: removing one marker can join the two halves of another.
   return withFewerMarkers === studentText ? studentText : withoutMarkers(withFewerMarkers);
 }
@@ -142,6 +152,22 @@ function listCriteria(criteria: string[]): string {
   return criteria.map((criterion, position) => `${position + 1}. ${criterion}`).join('\n');
 }
 
+/**
+ * Where the student stands: their last answer that the system marked as right so far. Code reads it
+ * from the whole history of the session, because the prompt carries only the last items of it.
+ */
+function linesOfWhereTheStudentStands(history: readonly HistoryItem[]): string[] {
+  const lastRightAnswer = history.findLast(
+    (historyItem) => historyItem.kind === 'answer' && historyItem.status === 'partial',
+  );
+  return lastRightAnswer?.kind === 'answer'
+    ? [
+        `The last answer of the student that the system marked as right so far: ${betweenMarkers(lastRightAnswer.answer)}. ` +
+          'The student stands there now: help with what comes after it.',
+      ]
+    : [];
+}
+
 /** The messages of one call, as ARCHITECTURE.md section 9 lists them. */
 function buildMessages(
   { subject, exercise, history }: ExerciseInSession,
@@ -152,7 +178,14 @@ function buildMessages(
     ...history.slice(-historyLimit).map(historyMessage),
     {
       role: 'user',
-      content: [`The exercise: ${exercise.instructions}`, ...linesOfTheSituation].join('\n'),
+      content: [
+        `The exercise: ${exercise.instructions}`,
+        ...linesOfWhereTheStudentStands(history),
+        ...linesOfTheSituation,
+        ...(history.some((historyItem) => historyItem.kind === 'assistant')
+          ? [lineAgainstRepeating]
+          : []),
+      ].join('\n'),
     },
   ];
 }
