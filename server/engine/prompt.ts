@@ -146,6 +146,22 @@ function listCriteria(criteria: string[]): string {
   return criteria.map((criterion, position) => `${position + 1}. ${criterion}`).join('\n');
 }
 
+/**
+ * Where the student stands: their last answer that the system marked as right so far. Code reads it
+ * from the whole history of the session, because the prompt carries only the last items of it.
+ */
+function linesOfWhereTheStudentStands(history: readonly HistoryItem[]): string[] {
+  const lastRightAnswer = history.findLast(
+    (historyItem) => historyItem.kind === 'answer' && historyItem.status === 'partial',
+  );
+  return lastRightAnswer?.kind === 'answer'
+    ? [
+        `The last answer of the student that the system marked as right so far: ${betweenMarkers(lastRightAnswer.answer)}. ` +
+          'The student stands there now: help with what comes after it.',
+      ]
+    : [];
+}
+
 /** The messages of one call, as ARCHITECTURE.md section 9 lists them. */
 function buildMessages(
   { subject, exercise, history }: ExerciseInSession,
@@ -158,6 +174,7 @@ function buildMessages(
       role: 'user',
       content: [
         `The exercise: ${exercise.instructions}`,
+        ...linesOfWhereTheStudentStands(history),
         ...linesOfTheSituation,
         ...(history.some((historyItem) => historyItem.kind === 'assistant')
           ? [lineAgainstRepeating]

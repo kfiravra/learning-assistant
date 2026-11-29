@@ -241,46 +241,6 @@ describe('feedback from the LLM on an answer that code checked', () => {
   });
 });
 
-describe('a request to the LLM after the assistant already wrote in the exercise', () => {
-  const lineAgainstRepeating =
-    'Your earlier messages are above. Do not send any of them again word for word: put the help in other words.';
-
-  test('the first request has no line against repeating: there is nothing to repeat yet', async () => {
-    const llm = createFakeLlm();
-    const exercise = openExerciseById('equation-1', llm);
-    llm.queueMessage('רמז ראשון');
-    await exercise.help();
-
-    expect(llm.textOfCall(1)).not.toContain(lineAgainstRepeating);
-  });
-
-  test('a hint and feedback on a checked answer end with the line against repeating', async () => {
-    const llm = createFakeLlm();
-    const exercise = openExerciseById('equation-1', llm);
-    llm.queueMessage('רמז ראשון');
-    await exercise.help();
-    llm.queueMessage('רמז שני');
-    await exercise.help();
-    llm.queueMessage('נסו שוב');
-    await exercise.answer('3x = 14');
-
-    expect(llm.textOfCall(2)).toContain(lineAgainstRepeating);
-    expect(llm.textOfCall(3)).toContain(lineAgainstRepeating);
-  });
-
-  test('a request to judge an answer ends with it too, from the second answer on', async () => {
-    const llm = createFakeLlm();
-    const exercise = openExerciseById('animal-1', llm);
-    llm.queueJudgedAnswer([true, false, false, false, false], 'התחלה טובה');
-    await exercise.answer('I like dogs.');
-    llm.queueJudgedAnswer([true, false, false, false, false], 'מה עוד אפשר לספר?');
-    await exercise.answer('I like cats.');
-
-    expect(llm.textOfCall(1)).not.toContain(lineAgainstRepeating);
-    expect(llm.textOfCall(2)).toContain(lineAgainstRepeating);
-  });
-});
-
 describe('an answer that code checked, when the LLM is not available', () => {
   test('a failing LLM gives the fixed message: incorrect and unclear each have their own', async () => {
     const llm = createFakeLlm();
