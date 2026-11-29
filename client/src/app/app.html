@@ -1,0 +1,16 @@
+<main>
+  <h1>עוזר למידה</h1>
+  <p class="health" role="status">
+    @if (health(); as healthResponse) {
+      @if (healthResponse.llm) {
+        העוזר זמין.
+      } @else {
+        אין מפתח API. בדיקת התשובות במתמטיקה עובדת, העוזר לא.
+      }
+    } @else if (healthFailed()) {
+      אין חיבור לשרת.
+    }
+  </p>
+</main>
+
+<router-outlet />

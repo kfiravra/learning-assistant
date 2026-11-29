@@ -91,13 +91,13 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
 
 ### Phase 1: the install, the scripts and the contract
 
-- [ ] Start clean: `git status --short` shows only `dev/` and `ARCHITECTURE.md`; `node --version` is 22.12 or
+- [x] Start clean: `git status --short` shows only `dev/` and `ARCHITECTURE.md`; `node --version` is 22.12 or
       newer; nothing listens on 3000 or 4200; there is no `.env`.
-- [ ] `git diff ARCHITECTURE.md`: this task's hunks are the phrase of section 12 (`Angular 21 (LTS)`) and the
+- [x] `git diff ARCHITECTURE.md`: this task's hunks are the phrase of section 12 (`Angular 21 (LTS)`) and the
       list of section 16 (`concurrently`, Prettier). Any other hunk is not this task's (on 2026-11-29 other
       planning sessions changed sections 7 and 8): ask Kfir whether the commit of this phase carries it,
       because `git commit -- ARCHITECTURE.md` takes the whole file.
-- [ ] Write `package.json`:
+- [x] Write `package.json`:
 
   ```json
   {
@@ -149,7 +149,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] Write `tsconfig.json` (the server, `shared/` and the tests; the client has its own):
+- [x] Write `tsconfig.json` (the server, `shared/` and the tests; the client has its own):
 
   ```json
   {
@@ -170,7 +170,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] Write `.prettierrc` (what `ng new` generates, moved to the root):
+- [x] Write `.prettierrc` (what `ng new` generates, moved to the root):
 
   ```json
   {
@@ -187,9 +187,9 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] `.gitignore`: keep its four lines and add `client/dist/`, `client/.angular/`, `.playwright-mcp/`,
+- [x] `.gitignore`: keep its four lines and add `client/dist/`, `client/.angular/`, `.playwright-mcp/`,
       `test-results/` and `playwright-report/`.
-- [ ] Write `.env.example`:
+- [x] Write `.env.example`:
 
   ```
   # Copy this file to .env and put the key in it. .env is never committed.
@@ -201,12 +201,12 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   # LLM_TIMEOUT_MS=20000
   ```
 
-- [ ] `npm install`: it ends without `ERESOLVE` and without a crash, and writes `package-lock.json`. If it
+- [x] `npm install`: it ends without `ERESOLVE` and without a crash, and writes `package-lock.json`. If it
       does not, stop and ask: the dependency list is Kfir's.
-- [ ] `npx playwright install chromium` (Playwright 1.65.1 needs the builds `chromium-1255` and
+- [x] `npx playwright install chromium` (Playwright 1.65.1 needs the builds `chromium-1255` and
       `chromium_headless_shell-1255`; the cache of this machine has older ones). If it asks for system
       packages, stop and tell Kfir: `sudo` is denied here.
-- [ ] Write `shared/api.ts`, complete per section 6, types only:
+- [x] Write `shared/api.ts`, complete per section 6, types only:
 
   ```ts
   // Types only: the Angular bundle imports this file, so anything placed here can reach the browser.
@@ -252,7 +252,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   }
   ```
 
-- [ ] Write `playwright.config.ts`:
+- [x] Write `playwright.config.ts`:
 
   ```ts
   import { defineConfig, devices } from '@playwright/test';
@@ -271,7 +271,7 @@ supertest 7.3.2, Playwright 1.65.1, concurrently 10.0.7, Prettier 3.10.1.
   });
   ```
 
-- [ ] Read `shared/api.ts` once against the tables of section 6 below: every field, every status, every
+- [x] Read `shared/api.ts` once against the tables of section 6 below: every field, every status, every
       error code.
 
 Verify: `npm run typecheck` is green; `npm run` lists the eight scripts of section 13; `git check-ignore -v .env`
@@ -283,26 +283,26 @@ first (`git commit -- <path>` does not take an untracked file), then commit with
 
 ### Phase 2: the server shell
 
-- [ ] Read `.claude/rules/server.md`. With context7, check two things in the current documentation and note
+- [x] Read `.claude/rules/server.md`. With context7, check two things in the current documentation and note
       them in `notes.md`: Express 5 (the fallback path `'/{*splat}'`, `res.sendFile` with a full path) and
       dotenv 18 (`config({ quiet: true })`: since version 17 it prints a line at start unless told not to).
-- [ ] Red first (`/tdd`): `tests/server/api.test.ts` with supertest on `createApp`, no `listen`:
+- [x] Red first (`/tdd`): `tests/server/api.test.ts` with supertest on `createApp`, no `listen`:
       `GET /api/health` is 200 `{ status: 'ok', llm: false }` without a key and `llm: true` with one;
       `GET /api/nope` is 404 `{ error: 'not_found' }`. Run `npm test` and see it fail.
-- [ ] `server/app.ts`: `createApp({ llmAvailable })`, in the order of server.md: `express.json()`,
+- [x] `server/app.ts`: `createApp({ llmAvailable })`, in the order of server.md: `express.json()`,
       `GET /api/health`, `not_found` for any other `/api` path, the static files of
       `client/dist/client/browser` (a path that starts at `import.meta.dirname`), the fallback `'/{*splat}'`
       that sends `index.html`, the error handler with four parameters (`server_error`, `console.error`,
       nothing of the exception to the browser). The responses are typed with `import type` from
       `shared/api`. Run `npm test` and see it pass.
-- [ ] `server/config.ts`: loads `.env` with dotenv, quietly, and exports the four values: the key (`null`
+- [x] `server/config.ts`: loads `.env` with dotenv, quietly, and exports the four values: the key (`null`
       when it is missing or empty), the model, the port (3000) and the LLM timeout (20000). The defaults are
       named constants; a number that does not parse falls back to its default. This is the only file that
       reads `process.env`, and nothing prints the key.
-- [ ] The default of `OPENAI_MODEL`: read the model list in the current OpenAI documentation (context7, not
+- [x] The default of `OPENAI_MODEL`: read the model list in the current OpenAI documentation (context7, not
       memory), choose a small current model, write it as the constant in `server/config.ts` and write the
       source and the date into `notes.md` for task 2.
-- [ ] `server/index.ts`: reads the configuration, builds the application, listens on the port, and logs one
+- [x] `server/index.ts`: reads the configuration, builds the application, listens on the port, and logs one
       line with the address and whether the LLM is available. The only file that may `console.log`.
 
 Verify: `npm run typecheck` and `npm test` are green; the print guard is silent
@@ -315,24 +315,24 @@ Commit: `feat(server): the shell with the configuration and the health route` wh
 
 ### Phase 3: the client shell
 
-- [ ] Read `.claude/rules/angular.md`.
-- [ ] Generate the application outside the repository (inside it `ng new` would write a second
+- [x] Read `.claude/rules/angular.md`.
+- [x] Generate the application outside the repository (inside it `ng new` would write a second
       `package.json`), in the scratchpad:
       `npx -y @angular/cli@21.2.31 new client --skip-install --skip-git --skip-tests --style css --ssr false --ai-config none --defaults --interactive=false`.
       Copy into `client/` only `angular.json`, `tsconfig.json`, `tsconfig.app.json`, `public/` and `src/`.
       Do not copy `package.json`, `.gitignore`, `.prettierrc`, `.editorconfig`, `README.md`, `.vscode/` and
       `tsconfig.spec.json` (section 14 has no client unit tests).
-- [ ] `client/angular.json`: `$schema` points at `../node_modules/...`; `"cli"` gets `"analytics": false`;
+- [x] `client/angular.json`: `$schema` points at `../node_modules/...`; `"cli"` gets `"analytics": false`;
       the `serve` target gets `"options": { "proxyConfig": "proxy.conf.json" }`. Nothing else changes.
-- [ ] Angular CLI MCP server: `list_projects` (it finds `client/angular.json`), then `get_best_practices`
+- [x] Angular CLI MCP server: `list_projects` (it finds `client/angular.json`), then `get_best_practices`
       with that workspace path, then `search_documentation` for the proxy file of the dev server and for
       the simplest way to show an HTTP response through a signal. Note the choice in `notes.md`.
-- [ ] `client/proxy.conf.json`: `/api/**` goes to `http://localhost:3000`.
-- [ ] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
-- [ ] `client/src/app/app.config.ts`: add `provideHttpClient()`. The routes stay empty: they are task 3's.
-- [ ] `client/src/app/api.service.ts`: `ApiService` with `health()` only, the one place that uses
+- [x] `client/proxy.conf.json`: `/api/**` goes to `http://localhost:3000`.
+- [x] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
+- [x] `client/src/app/app.config.ts`: add `provideHttpClient()`. The routes stay empty: they are task 3's.
+- [x] `client/src/app/api.service.ts`: `ApiService` with `health()` only, the one place that uses
       `HttpClient`; `HealthResponse` comes with `import type` from `../../../shared/api`.
-- [ ] `client/src/app/app.ts`, `app.html`, `app.css` and `src/styles.css`: replace the generated placeholder
+- [x] `client/src/app/app.ts`, `app.html`, `app.css` and `src/styles.css`: replace the generated placeholder
       page with the heading and the one health line of the Decisions; every value the template shows is a
       signal; `OnPush`; `inject()`; `@if`; logical CSS only; readable at 390 wide.
 
@@ -345,25 +345,25 @@ Commit: `feat(client): the empty Angular application that shows the health` when
 
 ### Phase 4: the gate and the freeze
 
-- [ ] `npm run check` is green: the type check, the unit tests and the client build.
-- [ ] `npm start`, then: `curl -s localhost:3000/api/health` gives `{"status":"ok","llm":false}`;
+- [x] `npm run check` is green: the type check, the unit tests and the client build.
+- [x] `npm start`, then: `curl -s localhost:3000/api/health` gives `{"status":"ok","llm":false}`;
       `curl -s localhost:3000/` and `curl -s localhost:3000/exercise/equation-1` both give the page (they
       contain `<app-root`); `curl -s localhost:3000/api/nope` gives `{"error":"not_found"}` with 404. Stop
       the server and see that port 3000 is free.
-- [ ] `git status --short` shows no `.env` and nothing of `node_modules`, `client/dist`, `client/.angular`,
+- [x] `git status --short` shows no `.env` and nothing of `node_modules`, `client/dist`, `client/.angular`,
       `.playwright-mcp`, `test-results` or `playwright-report`.
-- [ ] A fresh clone in the scratchpad (`git clone . <scratchpad>/fresh`): `npm ci` and `npm run check` are
+- [x] A fresh clone in the scratchpad (`git clone . <scratchpad>/fresh`): `npm ci` and `npm run check` are
       green there. It proves the lock file on npm 10 before the root files freeze.
-- [ ] `npx playwright test --list` reads the configuration and reports no tests (it exits 1: expected until
+- [x] `npx playwright test --list` reads the configuration and reports no tests (it exits 1: expected until
       task 4).
-- [ ] Ask Kfir whether he wants `/phase-review shared` on the contract before the freeze (the skill is
+- [x] Ask Kfir whether he wants `/phase-review shared` on the contract before the freeze (the skill is
       his to invoke). A finding gets its own commit, `fix(shared): ...`.
-- [ ] `notes.md`: the freeze line with the commit, and the hand-over: for task 2 the signature of
+- [x] `notes.md`: the freeze line with the commit, and the hand-over: for task 2 the signature of
       `createApp`, the test file it takes over and the source of the model default; for task 3 the
       `ApiService`, the proxy and the build folder; for task 4 the command of `webServer`
       (`tsx tests/e2e/server.ts`) and the browser command; for Kfir's README the Node floor (22.12), the
       command `npx playwright install chromium`, Angular 21 and why, and the Vitest range and why.
-- [ ] Tell Kfir: the gate passed, the root files and `shared/api.ts` are frozen, tasks 2 and 3 can start.
+- [x] Tell Kfir: the gate passed, the root files and `shared/api.ts` are frozen, tasks 2 and 3 can start.
 
 Verify: the three lines of the gate, exactly: `npm run check` is green; `npm start` answers `/api/health` and
 serves the page; `git status` shows no `.env`.

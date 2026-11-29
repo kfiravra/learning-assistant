@@ -1,0 +1,8 @@
+/* The page itself. What belongs to one component is in the CSS file of that component. */
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+  line-height: 1.6;
+  color: #1c2530;
+  background: #f6f7f9;
+}
