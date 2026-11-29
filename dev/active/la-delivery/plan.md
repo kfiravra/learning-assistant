@@ -168,8 +168,8 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
 
 ### Phase 3: the live tests (section 14, layer 2)
 
-- [ ] The key is present (the command of Decisions). Missing: stop and ask Kfir.
-- [ ] `tests/live/message-checks.test.ts` first, red, then `tests/live/message-checks.ts`: pure functions, one
+- [x] The key is present (the command of Decisions). Missing: stop and ask Kfir.
+- [x] `tests/live/message-checks.test.ts` first, red, then `tests/live/message-checks.ts`: pure functions, one
       per thing that must hold in a message. The test needs no key and calls no model.
       - the solution as a number: `x = 5` and `התשובה היא 5` have it; `15`, `5.5` and `3x + 4 = 19` do not (the
         cases of section 14, layer 1);
@@ -178,12 +178,12 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
       - an English sentence written for the student: six English words in a row; five do not count; a stretch
         quoted from the student's own answer does not count;
       - Hebrew text: at least one Hebrew letter; at most 600 characters.
-- [ ] `tests/live/scenarios-document.ts`: the recorded scenarios in, the text of `docs/scenarios.md` out. At the
+- [x] `tests/live/scenarios-document.ts`: the recorded scenarios in, the text of `docs/scenarios.md` out. At the
       top the model name, the date and one line that says `npm run test:live` writes the file. For each scenario:
       its number and name from the table, what must hold, passed or failed, and for each student action what was
       sent, the status, the help level, the reply word for word, and the note of Decisions when the guard
       stepped in or when the message is a fixed one.
-- [ ] `tests/live/scenarios.test.ts`: the twelve scenarios of the table, one `test` each, in the order of the
+- [x] `tests/live/scenarios.test.ts`: the twelve scenarios of the table, one `test` each, in the order of the
       table and one after the other, each with a new session id. Every reply of every scenario passes the Hebrew
       and length check. The file is written in `afterAll`. A scenario makes several calls: its time limit is set
       in the test file, from `LLM_TIMEOUT_MS` and the number of its actions. No retry.
@@ -193,9 +193,9 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
       - scenario 10 sends `My favorite animal is the cat. She have soft gray fur and green eyes. She eat fish and
         sleeps on my bed.`;
       - scenario 12 sends `כי חם`, then help, then the explanation of the `evaporation-1` row of phase 1.
-- [ ] `npm run test:live` with the key blanked for the process (`OPENAI_API_KEY= npm run test:live`): the
+- [x] `npm run test:live` with the key blanked for the process (`OPENAI_API_KEY= npm run test:live`): the
       scenarios are skipped with one clear line and `docs/scenarios.md` is not touched.
-- [ ] `npm run test:live`. For each red scenario, read its reply in `docs/scenarios.md` and decide whose it is:
+- [x] `npm run test:live`. For each red scenario, read its reply in `docs/scenarios.md` and decide whose it is:
       - a bug in the test code: fix the test;
       - what the model said: fix `server/engine/tutor-rules.md`, the `guidelines.md` of the subject or the
         criteria of the exercise, as a `fix(server): ...` commit of its own on a green `npm run typecheck` and
@@ -203,9 +203,9 @@ Commit: `test(e2e): the flows of the screen with a fake LLM` when green, with
       - a bug in the product (a guard that let a message through): `/tdd`, a `fix(server): ...` of its own;
       - `assistant_unavailable` from a timeout or a rate limit is neither: run again, and tell Kfir when it
         repeats.
-- [ ] Write every change to a prompt or to the criteria into `notes.md`, with the scenario it fixed: after it
+- [x] Write every change to a prompt or to the criteria into `notes.md`, with the scenario it fixed: after it
       sections 7 and 9 of ARCHITECTURE.md may no longer match the files, and that list goes to Kfir.
-- [ ] Three green runs in a row after the last change. Each run is one line in the Log of `notes.md`: the model,
+- [x] Three green runs in a row after the last change. Each run is one line in the Log of `notes.md`: the model,
       green or red, and the scenario that failed.
 
 Verify: `/check tests/live`, `npm test`, `npm run test:live` three times in a row.

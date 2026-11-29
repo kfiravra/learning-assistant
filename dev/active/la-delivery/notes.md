@@ -1,13 +1,14 @@
 # Delivery: the two sides together, the E2E tests, the live tests, a review, a fresh clone notes
 ## State
-Phases 1 and 2 done on `feat/delivery`. Phase 2: `tests/e2e/` holds the fake LLM, the server that `webServer`
-starts and five specs (six tests); `npm run e2e` was green twice in a row with nothing else on port 3000, and
-`npm run check` is green (269 tests). The files of phase 3 are written and ran green; its three counted runs
-are next.
+Phases 1 to 3 done on `feat/delivery`. Phase 3: `tests/live/` holds the message checks with their own table
+(55 cases), the document writer and the twelve scenarios; with the key blanked the scenarios are skipped with
+one line and `docs/scenarios.md` stays as it was; with the key, three runs in a row were green, 12 of 12, and
+`docs/scenarios.md` is the file of the third. No scenario was ever red, so no prompt was changed for a
+scenario; the four prompt fixes came from the walk of phase 1.
 ## Next
-1. Phase 3: the run with the key blanked, then three green live runs in a row, one Log line each.
-2. Phase 4: the review of the whole product since `368840d`.
-3. Phase 5: the fresh clone and the gate.
+1. Phase 4: the review of the whole product since `368840d`, the four areas, then one commit per fix.
+2. Phase 5: the fresh clone and the gate.
+3. At the gate: push `feat/delivery` and open the pull request to `main`; no merge.
 ## Blockers
 (none)
 ## Last reviewed
@@ -200,4 +201,14 @@ one move in 3 of 3, and every message was plural. `npm run typecheck` and `npm t
   text; the client needed no change. The fake LLM cannot put the solution in the feed to test the check for it:
   the guard of the product replaces such a message with the safe sentence. So `math.spec.ts` shows that its
   filter can see a 5 on the student's own last answer.
+- 2026-11-29 phase 3, with the key blanked (`OPENAI_API_KEY= npm run test:live`): 55 passed, 12 skipped, the
+  line `The scenarios against the real model are SKIPPED: no OPENAI_API_KEY is set (see .env.example).`, and
+  `docs/scenarios.md` kept its checksum.
+- 2026-11-29 live run 1 of 3: `gpt-6-luna`, green, 12 of 12.
+- 2026-11-29 live run 2 of 3: `gpt-6-luna`, green, 12 of 12.
+- 2026-11-29 live run 3 of 3: `gpt-6-luna`, green, 12 of 12. The guard stepped in in none of the three runs.
+  The last change before them was `5d72535`.
+- 2026-11-29 for Kfir, section 15: the math guard reads the solution as digits only (section 10). The live
+  checks also read number words (`חמש`, `חמישה`, `five`, `שמונים וחמש`), and no run needed them, so the prompt
+  was not changed for it. The gap stays: a message that writes the solution as a word passes the guard.
 
