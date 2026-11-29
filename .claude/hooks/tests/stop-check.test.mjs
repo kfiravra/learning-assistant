@@ -38,7 +38,7 @@ function reasonFor(lines, exit = 1) {
 after(() => rmrf(scratch));
 
 describe('stop-check', () => {
-  test('nothing touched, clean tree -> silent exit 0', () => {
+  test('nothing touched -> silent exit 0', () => {
     const s = session(null);
     const r = stop(s.sid, 'true');
     assert.equal(r.status, 0);
@@ -182,40 +182,55 @@ describe('stop-check housekeeping (2026-11-01)', () => {
   });
 });
 
-// 2026-11-01: in bypass mode edits go through Bash, the Edit|Write matcher never fired,
-// and the Stop check saw an empty touched list.
-describe('stop-check falls back to the dirty tree when nothing was recorded (2026-11-01 bypass-mode blind spot)', () => {
+// 2026-11-29: the server task and the client task run as two sessions in one folder, so the
+// dirty tree holds the files of both. The hook used to fall back to that tree when a session
+// had recorded nothing (2026-11-01), which made one session run the other task's checks and
+// block on its errors. Only the recorded list counts now.
+describe('stop-check checks only what the session touched (2026-11-29 two sessions, one folder)', () => {
   const repo = tmpDir();
   initGitRepo(repo);
-  fs.mkdirSync(path.join(repo, 'client', 'src', 'app'), { recursive: true });
-  const file = path.join(repo, 'client', 'src', 'app', 'x.ts');
-  fs.writeFileSync(file, 'export const x = 1;\n');
+  // Uncommitted work of both tasks, as the tree looks while they run at the same time.
+  for (const f of ['server/app.ts', 'client/src/app/x.ts']) {
+    fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
+    fs.writeFileSync(path.join(repo, f), 'export const x = 1;\n');
+  }
+  // A map that records the paths it was asked about, then emits one check from $FAKE_CMD.
+  const asked = path.join(scratch, 'asked.txt');
+  const recordingMap = path.join(scratch, 'recording-map.sh');
+  fs.writeFileSync(recordingMap, `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${asked}"\nprintf 'fake\\t.\\t%s\\n' "$FAKE_CMD"\n`);
+  const stopIn = (sid, cmd) => stop(sid, cmd, { LA_STOP_PKGMAP: recordingMap }, {}, repo);
+  const askedPaths = () => (fs.existsSync(asked) ? fs.readFileSync(asked, 'utf8').trim().split('\n') : null);
   after(() => rmrf(repo));
 
-  test('dirty untracked file -> checks run once, then not again for the same tree', () => {
+  test('a session that recorded nothing runs no check, however dirty the tree is', () => {
+    fs.rmSync(asked, { force: true });
     const s = session(null);
-    const first = parseJson(stop(s.sid, 'echo "client/src/app/x.ts(1,1): error TS1"; exit 1', {}, {}, repo).stdout);
-    assert.ok(first, 'expected a block from the tree fallback');
-    assert.equal(first.decision, 'block');
-    // same tree, same errors: report once and remember the tree
-    const second = parseJson(stop(s.sid, 'echo "client/src/app/x.ts(1,1): error TS1"; exit 1', {}, {}, repo).stdout);
-    assert.match(second.systemMessage, /errors remain/);
-    const third = stop(s.sid, 'exit 1', {}, {}, repo);
-    assert.equal(third.stdout, '', 'unchanged tree must not be re-checked');
+    const r = stopIn(s.sid, 'echo "client/src/app/x.ts(1,1): error TS1"; exit 1');
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, '', 'the red check of the other task reached this session');
+    assert.equal(askedPaths(), null, 'the map was asked about the dirty tree');
   });
-  test('a content change to the dirty file re-arms the fallback', () => {
+
+  test('only the recorded files reach the map, never the dirty files of the other session', () => {
+    fs.rmSync(asked, { force: true });
+    const s = session('server/app.ts');
+    assert.equal(stopIn(s.sid, 'true').stdout, '');
+    assert.deepEqual(askedPaths(), ['server/app.ts']);
+  });
+
+  test('once the list is cleared the next stop is silent, even after the tree changes', () => {
+    const s = session('server/app.ts');
+    assert.equal(stopIn(s.sid, 'true').stdout, '');
+    fs.writeFileSync(path.join(repo, 'client', 'src', 'app', 'x.ts'), 'export const x = 12345;\n');
+    fs.rmSync(asked, { force: true });
+    assert.equal(stopIn(s.sid, 'exit 1').stdout, '');
+    assert.equal(askedPaths(), null);
+  });
+
+  test('no state about the tree is kept', () => {
     const s = session(null);
-    assert.equal(stop(s.sid, 'true', {}, {}, repo).stdout, '');
-    assert.equal(stop(s.sid, 'exit 1', {}, {}, repo).stdout, '', 'green tree remembered');
-    fs.writeFileSync(file, 'export const x = 12345;\n');
-    const r = parseJson(stop(s.sid, 'echo "client/src/app/x.ts(1,1): error TS1"; exit 1', {}, {}, repo).stdout);
-    assert.equal(r?.decision, 'block');
-  });
-  test('a recorded touched list takes precedence over the tree', () => {
-    const s = session('client/src/app/x.ts');
-    fs.writeFileSync(file, 'export const x = 2;\n');
-    const r = stop(s.sid, 'true', { LA_STOP_DRY_RUN: '1' }, {}, repo);
-    assert.equal(r.stdout, 'fake: (cd . && true)');
+    stopIn(s.sid, 'true');
+    assert.equal(fs.existsSync(path.join(s.dir, 'last-tree')), false);
   });
 });
 

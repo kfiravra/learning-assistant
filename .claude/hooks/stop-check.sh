@@ -7,8 +7,10 @@
 # this hook (stop_hook_active), it only reports them and clears the touched list
 # so a red session is not re-checked on every Stop.
 #
-# When nothing was recorded (edits went through Bash, or the session was resumed)
-# it falls back to the dirty files in the working tree, once per tree state.
+# Only the touched list of this session decides what is checked. A session that recorded
+# no edit checks nothing: the working tree also holds the uncommitted files of the other
+# session in this folder (the server task and the client task run at the same time), and a
+# session must never run the other task's checks.
 #
 # Env: LA_STOP_DEADLINE (seconds, default 240),
 #      LA_STOP_DRY_RUN=1 prints the commands instead of running them,
@@ -23,19 +25,7 @@ active=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)
 state="$(la_state_dir "$sid")"
 touched="$state/touched"
 
-# Dirty working-tree files (added, modified, renamed, untracked).
-tree_files() {
-  git -C "$LA_ROOT" status --porcelain --untracked-files=all 2>/dev/null \
-    | grep -vE '^.?D' | sed 's/^...//; s/.* -> //'
-}
-tree_hash() {
-  local f
-  { tree_files; while IFS= read -r f; do stat -c '%Y %s' "$LA_ROOT/$f" 2>/dev/null; done < <(tree_files); } \
-    | sha1sum | cut -c1-12
-}
-
 files=()
-from_tree=0
 if [[ -s "$touched" ]]; then
   # Drop files deleted since they were recorded; a check on a missing file is noise.
   while IFS= read -r f; do
@@ -43,19 +33,13 @@ if [[ -s "$touched" ]]; then
   done < <(sort -u "$touched")
   [[ ${#files[@]} -eq 0 ]] && : > "$touched"
 fi
-if [[ ${#files[@]} -eq 0 ]]; then
-  th=$(tree_hash)
-  [[ "$th" == "$(cat "$state/last-tree" 2>/dev/null)" ]] && exit 0
-  mapfile -t files < <(tree_files)
-  from_tree=1
-  [[ ${#files[@]} -eq 0 ]] && { printf '%s' "$th" > "$state/last-tree"; exit 0; }
-fi
+# Nothing of this session to check. The dirty tree is never a stand-in for the list.
+[[ ${#files[@]} -eq 0 ]] && exit 0
 
 pkgmap="${LA_STOP_PKGMAP:-$LA_LIB_DIR/pkgmap.sh}"
 mapfile -t checks < <(bash "$pkgmap" "${files[@]}")
 if [[ ${#checks[@]} -eq 0 ]]; then
   : > "$touched"
-  (( from_tree == 1 )) && printf '%s' "$th" > "$state/last-tree"
   exit 0
 fi
 
@@ -120,7 +104,6 @@ done
 if [[ -z "$errors" ]]; then
   : > "$touched"
   rm -f "$state/last-errors"
-  (( from_tree == 1 )) && printf '%s' "$th" > "$state/last-tree"
   [[ -n "$skipped" ]] && la_json systemMessage "stop-check skipped: $skipped"
   exit 0
 fi
@@ -137,7 +120,6 @@ if [[ "$active" != "true" && ! -f "$state/red" && ! -f "$LA_STATE_ROOT/red" && "
 else
   # Same errors again, or already continuing: report, and stop re-checking until the next edit.
   : > "$touched"
-  (( from_tree == 1 )) && printf '%s' "$th" > "$state/last-tree"
   la_json systemMessage "stop-check: errors remain (not blocking again; next edit re-arms the check):$nl$report"
 fi
 exit 0

@@ -25,14 +25,14 @@ success and loud on failure; no dependencies beyond bash, jq, git and node.
 | `hooks/git-guard.sh` | PreToolUse Bash, per command segment: blocks stash, reset --hard/--merge/--keep, checkout --/./<path>/-f, switch --discard-changes, clean, restore, force-push, deleting main, worktree remove -f, update-ref -d; asks for push, rebase and PRs; scans `bash -c "..."`; ignores heredoc prose; fails closed without jq | every Bash call |
 | `hooks/guard-ctl.sh` | backs `/guard` | on demand |
 | `hooks/post-edit.sh` | records touched files (Edit/Write, and files a Bash command wrote via `sed -i`, `>`/`>>`, `tee`); formats `.ts`, `.html`, `.css` and `.scss` under the four areas with the project's Prettier when it is installed, and otherwise does nothing | every Edit/Write and every Bash call |
-| `hooks/stop-check.sh` | runs pkgmap's checks on the touched files (falls back to the dirty tree once per tree state); keeps file:line for tsc, Vitest, the Angular build and print-guard output; blocks the stop once on real errors | every Stop |
+| `hooks/stop-check.sh` | runs pkgmap's checks on the files the session touched, and nothing when it touched none (never the dirty tree: it also holds the other session's files); keeps file:line for tsc, Vitest, the Angular build and print-guard output; blocks the stop once on real errors | every Stop |
 | `hooks/print-guard.sh` | flags `console.log` under `server/` and `client/src/`, except `server/index.ts` and the tests; `--staged` reads the index | Stop, `/check`, git pre-commit |
 | `hooks/git/pre-commit` | runs `print-guard.sh --staged` | every commit, once `git config core.hooksPath .claude/hooks/git` is set |
 | `hooks/session-start.sh` | branch, dirty count, guard state, the hooksPath reminder, active tasks, state GC | startup, resume, clear, compact |
 | `hooks/lib/pkgmap.sh` | the one map from paths to checks (Stop hook, `/check`) | called by the above |
 | `hooks/tests/*.test.mjs` | `node --test`, zero dependencies, temp state root | `node --test .claude/hooks/tests/*.test.mjs` |
 | `standards/CODING-STANDARDS.md` | judgment rules for reviewers | read by `/phase-review` only |
-| `state/` (gitignored) | per-session touched lists, error and tree hashes, `red` marker, `git-override`, `guard-off` | runtime |
+| `state/` (gitignored) | per-session touched lists, error hashes, `red` marker, `git-override`, `guard-off` | runtime |
 
 ## The check map (`hooks/lib/pkgmap.sh`)
 
@@ -77,8 +77,8 @@ A check whose script `package.json` does not have yet (or with no `package.json`
 - The print guard is a grep: a `console.log` after code on the same line as a comment, or inside a string, can slip
   past or be flagged.
 - Commits made with `--no-verify` skip the pre-commit; the Stop check still runs the guard on the touched files.
-- When a session recorded no edit, the Stop check falls back to every dirty file of the tree. While two sessions
-  share the folder, that fallback can run the other task's checks once and report its errors.
+- The Stop check sees only the edits that `post-edit.sh` recorded. A file changed another way (a generator, a
+  script) is not checked at Stop: run `/check` with its path.
 
 ## Changelog
 
