@@ -31,6 +31,13 @@ const scenariosFile = path.join(import.meta.dirname, '../../docs/scenarios.md');
 // The safe sentence of the guard, copied from ARCHITECTURE.md section 8.
 const safeSentence = 'אני לא יכול לתת את התשובה, אבל אשמח לעזור בצעד הבא.';
 
+// The two messages of section 8 that the engine sends when code decided the status and the call to
+// the LLM failed. After a call they mean that the reply of the model was not used.
+const fixedMessagesWithoutLlm = [
+  'לא נכון. נסו שוב, או בקשו רמז.',
+  'לא הצלחתי לבדוק את התשובה הזאת. כתבו את התשובה הסופית, או את הצעד הבא כמשוואה.',
+];
+
 // One student action waits for two calls at most: the message, and one more when the guard asks again.
 const llmCallsOfOneActionAtMost = 2;
 const timeAroundTheCallsMs = 5000;
@@ -85,10 +92,22 @@ function readErrorCode(body: unknown): string {
     : 'no error code';
 }
 
+/**
+ * True when the model was called and the student still got a fixed message: the call failed (a
+ * timeout, an API error, JSON in the wrong shape) and the engine answered without it. Such a reply
+ * says nothing about the model, so it must not pass a scenario.
+ */
+function isFixedMessageAfterFailedCall(llmCalls: number, message: string): boolean {
+  return llmCalls > 0 && fixedMessagesWithoutLlm.includes(message);
+}
+
 /** What `docs/scenarios.md` says beside a reply that the model did not simply write. */
 function noteOf(llmCalls: number, message: string): string | null {
   if (llmCalls === 0) {
     return 'a fixed message from code; the model was not called.';
+  }
+  if (isFixedMessageAfterFailedCall(llmCalls, message)) {
+    return 'the call to the model FAILED, and this is the fixed message that code sends without it.';
   }
   if (message === safeSentence) {
     return 'the guard stepped in: the model gave the solution away twice, and the safe sentence replaced its message.';
@@ -120,6 +139,12 @@ function studentIn(exerciseId: string, recordedStudentActions: RecordedStudentAc
           };
     // Recorded before any check, so a reply that fails a check can be read in the document.
     recordedStudentActions.push({ studentAction, outcome });
+    if (outcome.kind === 'response') {
+      expect(
+        isFixedMessageAfterFailedCall(llmCallsOfThisAction, outcome.assistantResponse.message),
+        'the call to the model failed and a fixed message was sent in its place',
+      ).toBe(false);
+    }
     return outcome;
   }
 
