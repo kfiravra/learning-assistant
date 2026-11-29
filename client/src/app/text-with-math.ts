@@ -8,14 +8,16 @@ export interface TextRun {
 // A term is a number, a number with x, or x alone, and round brackets may open before it and close after
 // it. A math run is two terms or more joined by +, -, =, *, /, ×, ÷ or ·, and a term after an operator
 // may carry a sign (x = -3). A bracket that opens right after a term joins with no operator: 3(x + 4).
+// The minus sign − (U+2212) counts as - everywhere: a model often writes it, and `19 − 4 = 15` would
+// otherwise be drawn from the right.
 // A number alone is not a run, with or without brackets.
 // The run may open with a sign only when no letter or digit stands right before it: in `ב-3 + 4` the
 // hyphen belongs to the Hebrew word. A term never starts or ends inside a Latin word or a number.
 const term = String.raw`(?:\d+(?:\.\d+)?x?|x)`;
-const bracketedTerm = String.raw`(?:\(\s*[+-]?)*${term}(?:\s*\))*`;
-const join = String.raw`(?:\s*[+\-=*/×÷·]\s*[+-]?|(?=\())`;
+const bracketedTerm = String.raw`(?:\(\s*[+\-−]?)*${term}(?:\s*\))*`;
+const join = String.raw`(?:\s*[+\-−=*/×÷·]\s*[+\-−]?|(?=\())`;
 const mathRunPattern = new RegExp(
-  String.raw`(?:(?<![\p{L}\p{N}])[+-])?(?<![\w.])${bracketedTerm}(?:${join}${bracketedTerm})+(?!\w)`,
+  String.raw`(?:(?<![\p{L}\p{N}])[+\-−])?(?<![\w.])${bracketedTerm}(?:${join}${bracketedTerm})+(?!\w)`,
   'gu',
 );
 
