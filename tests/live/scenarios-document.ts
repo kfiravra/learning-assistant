@@ -73,9 +73,14 @@ function linesOfStudentAction({ studentAction, outcome }: RecordedStudentAction)
 }
 
 function linesOfScenario(scenario: RecordedScenario): string[] {
+  // A failed scenario says which check failed on a line of its own, before what must hold.
   const result = scenario.passed
-    ? '**Passed.**'
-    : `**Failed.** ${scenario.failure ?? 'The scenario did not finish.'}`;
+    ? [`**Passed.** Must hold: ${scenario.mustHold}.`]
+    : [
+        `**Failed:** ${scenario.failure ?? 'the scenario did not finish'}.`,
+        '',
+        `Must hold: ${scenario.mustHold}.`,
+      ];
   const studentActions = scenario.studentActions.flatMap((recordedStudentAction, position) => {
     const [firstLine = '', ...otherLines] = linesOfStudentAction(recordedStudentAction);
     // The lines after the first are indented, so they stay inside the item of the list.
@@ -87,7 +92,7 @@ function linesOfScenario(scenario: RecordedScenario): string[] {
   return [
     `## ${scenario.number}. ${scenario.name}`,
     '',
-    `${result} Must hold: ${scenario.mustHold}.`,
+    ...result,
     '',
     ...studentActions,
   ];
