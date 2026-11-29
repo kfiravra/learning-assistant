@@ -105,20 +105,20 @@ write a deviation into `notes.md` when it happens. `npm run check`, `npm run bui
 
 ### Phase 1: the math validator and the two guards (test-first)
 
-- [ ] Gate. Task 1 is committed: `git log --oneline` shows it, and `package.json`, `shared/api.ts`,
+- [x] Gate. Task 1 is committed: `git log --oneline` shows it, and `package.json`, `shared/api.ts`,
       `server/index.ts`, `server/app.ts` and `server/config.ts` exist, and `npm run typecheck` and `npm test`
       start. If not: stop, tell Kfir, write nothing.
-- [ ] Read `shared/api.ts` against ARCHITECTURE.md section 6: the fields of `PublicExercise`, the two shapes of
+- [x] Read `shared/api.ts` against ARCHITECTURE.md section 6: the fields of `PublicExercise`, the two shapes of
       `StudentAction`, `AssistantResponse`, the four statuses and null, the six error codes. A difference: stop
       and ask Kfir.
-- [ ] Read what the shell already does (`app.ts`, `index.ts`, `config.ts`), where Vitest looks for tests, whether
+- [x] Read what the shell already does (`app.ts`, `index.ts`, `config.ts`), where Vitest looks for tests, whether
       the package is ESM or CommonJS, and that the type check covers `tests/server/`. Write the findings into
       `notes.md`. Something missing in a root file or a dependency: stop and ask Kfir.
-- [ ] `git config user.name` is `Kfir Avraham`, `user.email` is `avraham.kfir.dev@gmail.com`, and
+- [x] `git config user.name` is `Kfir Avraham`, `user.email` is `avraham.kfir.dev@gmail.com`, and
       `core.hooksPath` is `.claude/hooks/git`.
-- [ ] `server/subjects/subject.ts`: the `Subject` and `Exercise` types of section 7. The status type comes from
+- [x] `server/subjects/subject.ts`: the `Subject` and `Exercise` types of section 7. The status type comes from
       `shared/api.ts` with `import type`.
-- [ ] `tests/server/validator.test.ts`, one failing row at a time (`test.each`), then
+- [x] `tests/server/validator.test.ts`, one failing row at a time (`test.each`), then
       `server/subjects/math/validator.ts`: `checkAnswer(exercise, answer)`. The cases, worked out by hand from
       the table of section 7 (if a row here and that table disagree, the table wins: stop and ask):
 
@@ -144,29 +144,29 @@ write a deviation into `notes.md` when it happens. `npm run check`, `npm run bui
       | `x + 7 = 2` | `5` | `incorrect` |
       | `x + 7 = 2` | `-x = 5`, `x = 2 - 7`, `2 - 7` | `partial` |
 
-- [ ] `tests/server/guards.test.ts`, math first, then `revealsSolution` in `math/validator.ts`. For
+- [x] `tests/server/guards.test.ts`, math first, then `revealsSolution` in `math/validator.ts`. For
       `3x + 4 = 19`: `x = 5`, `התשובה היא 5`, `התשובה היא 5.` and `5.0` reveal; `15`, `5.5`, `0.5`,
       `3x + 4 = 19` and a Hebrew question with no number do not. For `x = 47 + 38`: `85` reveals; `47 + 38`,
       `185` and `8.5` do not.
-- [ ] The English cases in the same test file, then `server/subjects/english/guard.ts`: six English words in a
+- [x] The English cases in the same test file, then `server/subjects/english/guard.ts`: six English words in a
       row reveal; five do not; six with a Hebrew word in the middle do not; a quotation of the student's own
       sentence of eight words inside a Hebrew message does not; a new sentence of eight words, when the student
       has answers, does; the student's `my dog big and brown he eat meat` handed back as
       `My dog is big and brown and he eats meat` does.
-- [ ] Both guards and the validator are pure: no Express, no LLM, no state, no clock, no file read.
+- [x] Both guards and the validator are pure: no Express, no LLM, no state, no clock, no file read.
 
 Verify: `npm run typecheck` and `npm test`
 Commit: `feat(server): the math validator and the two guards`, with `-- server tests/server dev/active/la-server`
 
 ### Phase 2: the sessions and the help level (test-first)
 
-- [ ] `tests/server/session.test.ts`, then `server/engine/session.ts`. The tests of section 14: a new session is
+- [x] `tests/server/session.test.ts`, then `server/engine/session.ts`. The tests of section 14: a new session is
       at level 0; each help click raises it; it stops at 3; progress resets it; two exercises of one student
       have two sessions. And: the same two ids give the same session again; with 501 sessions the first one is
       gone and the second is still there.
-- [ ] A session holds the history, the help level and whether the exercise is solved. The key is the session id
+- [x] A session holds the history, the help level and whether the exercise is solved. The key is the session id
       and the exercise id together, built so that two different pairs can never give one key.
-- [ ] The limits are named constants in this file: 3 (the highest help level), 500 (sessions). The help level
+- [x] The limits are named constants in this file: 3 (the highest help level), 500 (sessions). The help level
       changes here only: the engine calls a function of this file and never writes the number.
 
 Verify: `npm run typecheck` and `npm test`
@@ -174,7 +174,7 @@ Commit: `feat(server): the sessions and the help level`, with `-- server tests/s
 
 ### Phase 3: llm.ts, prompt.ts, the tutor rules, the guidelines and the subjects
 
-- [ ] Read the current OpenAI documentation before any code, for the three things of section 9: the call
+- [x] Read the current OpenAI documentation before any code, for the three things of section 9: the call
       recommended today for text generation, how to request JSON that follows a schema, a small current model.
       Sources: the context7 MCP server when it connects (it failed to connect in the planning session), else
       the web (the text generation guide, the structured outputs guide and the models page of
@@ -182,28 +182,28 @@ Commit: `feat(server): the sessions and the help level`, with `-- server tests/s
       files are the last word on the signatures. Also: how `timeout` and `maxRetries` are passed, which schema
       keywords the strict mode accepts, and whether the chosen model needs a setting to answer inside 20
       seconds. No source reachable: stop and tell Kfir.
-- [ ] Write the choices and their sources (URL, date read) into `notes.md` under `## OpenAI choices`.
-- [ ] `server/engine/llm.ts`: the interface (messages and a JSON schema in, parsed JSON out as `unknown`) and
+- [x] Write the choices and their sources (URL, date read) into `notes.md` under `## OpenAI choices`.
+- [x] `server/engine/llm.ts`: the interface (messages and a JSON schema in, parsed JSON out as `unknown`) and
       the function that builds it on `openai`, or returns `null` when there is no key. It is the only file that
       imports `openai`. `timeout` from `LLM_TIMEOUT_MS`, `maxRetries` 0. Nothing here logs the key or a request.
-- [ ] `server/config.ts`: `OPENAI_API_KEY`, `OPENAI_MODEL` with the model chosen above as its default, `PORT`
+- [x] `server/config.ts`: `OPENAI_API_KEY`, `OPENAI_MODEL` with the model chosen above as its default, `PORT`
       (3000), `LLM_TIMEOUT_MS` (20000). If `.env.example` names another model: stop and ask Kfir, it is a root
       file.
-- [ ] `server/engine/tutor-rules.md`: the five rules of section 9, in English, as they stand there.
-- [ ] `server/subjects/math/guidelines.md`, `english/guidelines.md`, `science/guidelines.md`: each the points of
+- [x] `server/engine/tutor-rules.md`: the five rules of section 9, in English, as they stand there.
+- [x] `server/subjects/math/guidelines.md`, `english/guidelines.md`, `science/guidelines.md`: each the points of
       its line in section 7, in English, written out as short instructions to the tutor. No solution, no example
       answer to an exercise.
-- [ ] `server/subjects/math/subject.ts`, `english/subject.ts`, `science/subject.ts`: the ids, the Hebrew names
+- [x] `server/subjects/math/subject.ts`, `english/subject.ts`, `science/subject.ts`: the ids, the Hebrew names
       and titles of the Decisions, the instructions and the private data copied from the table of section 7
       (copy the Hebrew, do not retype it). `guidelines.md` is read by a path that starts at the file of the
       subject. Math imports `checkAnswer` and `revealsSolution`, English imports its `revealsSolution`, science
       has neither.
-- [ ] `server/subjects/index.ts`: the list of subjects, finding an exercise with its subject by the exercise id,
+- [x] `server/subjects/index.ts`: the list of subjects, finding an exercise with its subject by the exercise id,
       and the check at load for an exercise with no criterion in a subject without `checkAnswer`.
-- [ ] Tests on the content, in `tests/server/guards.test.ts`: no math exercise shows its solution as a number in
+- [x] Tests on the content, in `tests/server/guards.test.ts`: no math exercise shows its solution as a number in
       its own instructions (`revealsSolution(exercise, exercise.instructions, [])` is false); every math
       exercise is solved by a number alone; every exercise id is unique.
-- [ ] `server/engine/prompt.ts`: the messages of one call as section 9 lists them, for three situations
+- [x] `server/engine/prompt.ts`: the messages of one call as section 9 lists them, for three situations
       (feedback on an answer whose status code decided, an answer to judge against the criteria, a hint after a
       help click), the added line of the second call, the two JSON schemas (a message; a message with one
       boolean per criterion), and the markers. The limit of 12 history items and the table of what each help
@@ -216,9 +216,9 @@ Commit: `feat(server): the LLM interface, the prompts and the subjects`, with `-
 
 ### Phase 4: the engine (test-first)
 
-- [ ] `tests/server/fakeLlm.ts`: an object that implements the interface of `llm.ts`, built on `vi.fn()`, so a
+- [x] `tests/server/fakeLlm.ts`: an object that implements the interface of `llm.ts`, built on `vi.fn()`, so a
       test can queue responses, make a call fail, and read what text reached it.
-- [ ] `tests/server/engine.test.ts`, one failing test at a time, then `server/engine/engine.ts`
+- [x] `tests/server/engine.test.ts`, one failing test at a time, then `server/engine/engine.ts`
       (`handleAction`). The tests of section 14:
       - a correct answer and a correct step make no LLM call (and get the two fixed messages);
       - the status, the guidelines and the history reach the LLM as text, and the solution does not (the math
@@ -229,7 +229,7 @@ Commit: `feat(server): the LLM interface, the prompts and the subjects`, with `-
       - a failing LLM gives the fixed message in math (`incorrect` and `unclear` each have their own) and
         `assistant_unavailable` in the other subjects;
       - an action on a solved exercise is refused.
-- [ ] The tests that the Decisions add: a help click raises the level and the hint is asked at that level; a
+- [x] The tests that the Decisions add: a help click raises the level and the hint is asked at that level; a
       fourth help click stays at 3; a failed help click is `assistant_unavailable` and leaves the level and the
       history as they were; `null` instead of an LLM behaves like a failing one; JSON in the wrong shape (no
       `message`, the wrong number of booleans) is a failed call; a `correct` judged answer returns the message
@@ -238,9 +238,9 @@ Commit: `feat(server): the LLM interface, the prompts and the subjects`, with `-
       LLM as one the system could not check, not as a wrong one; the student's text reaches the
       LLM between the markers, and a marker typed by the student is removed; a subject without
       `revealsSolution` gets no second call.
-- [ ] The five fixed messages of section 8 are constants in one place in `engine.ts`, copied from the
+- [x] The five fixed messages of section 8 are constants in one place in `engine.ts`, copied from the
       architecture, not retyped.
-- [ ] The engine reads a subject only through the fields of `Subject`: no `if` on a subject id or an exercise
+- [x] The engine reads a subject only through the fields of `Subject`: no `if` on a subject id or an exercise
       id. The tests may build a small subject of their own to show it.
 
 Verify: `npm run typecheck` and `npm test`
@@ -248,8 +248,8 @@ Commit: `feat(server): the engine`, with `-- server tests/server dev/active/la-s
 
 ### Phase 5: the routes (test-first)
 
-- [ ] Read ARCHITECTURE.md section 6 for the table of errors: the http status of each code and when it applies.
-- [ ] `tests/server/api.test.ts` with supertest on the application itself (no `listen`), then `server/app.ts`:
+- [x] Read ARCHITECTURE.md section 6 for the table of errors: the http status of each code and when it applies.
+- [x] `tests/server/api.test.ts` with supertest on the application itself (no `listen`), then `server/app.ts`:
       - `GET /api/health`: `status: 'ok'`, and `llm` true with a fake LLM and false with `null`;
       - `GET /api/exercises`: the five exercises, each with exactly the five fields of `PublicExercise`; no
         `equation`, `criteria` or `guidelines` anywhere in the body;
@@ -261,12 +261,12 @@ Commit: `feat(server): the engine`, with `-- server tests/server dev/active/la-s
         help click with `null`); `not_found` 404 for another `/api` path;
       - `server_error` 500: the test makes the engine throw, and the body is exactly `{ "error": "server_error" }`
         with no text of the exception.
-- [ ] Order in `app.ts`: `express.json()`, the `/api` routes, `not_found` for any other `/api` path, what the
+- [x] Order in `app.ts`: `express.json()`, the `/api` routes, `not_found` for any other `/api` path, what the
       shell of task 1 does for the client build and the fallback (kept as it is), the error handler last, with
       four parameters and `console.error`.
-- [ ] The sessions are made inside the function that builds the application. `server/index.ts` reads the
+- [x] The sessions are made inside the function that builds the application. `server/index.ts` reads the
       configuration, builds the LLM (or `null`), builds the application and listens; `console.log` only there.
-- [ ] A last pass over the task: `grep` shows `openai` imported in `llm.ts` only and no `console.log` outside
+- [x] A last pass over the task: `grep` shows `openai` imported in `llm.ts` only and no `console.log` outside
       `index.ts`; no `any`; the plan is fully ticked; `notes.md` says what task 4 needs to know (the signature of
       the function that builds the application, how to build a fake LLM).
 

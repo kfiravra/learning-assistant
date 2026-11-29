@@ -1,0 +1,24 @@
+import type { AnswerStatus } from '../../shared/api';
+
+export interface Exercise {
+  id: string;
+  title: string;
+  instructions: string;
+  /** Math only. The solution is not stored: the validator computes it from the equation. */
+  equation?: string;
+  /** Subjects that the LLM judges: short sentences in English, for the LLM only. */
+  criteria?: string[];
+}
+
+export interface Subject {
+  id: string;
+  /** Hebrew, shown to the student. */
+  name: string;
+  /** The text of `guidelines.md` in the folder of the subject; it goes into the system prompt. */
+  guidelines: string;
+  exercises: Exercise[];
+  /** With it code decides the status; without it the LLM judges the criteria of the exercise. */
+  checkAnswer?: (exercise: Exercise, answer: string) => AnswerStatus;
+  /** True when an LLM message gives the solution away. */
+  revealsSolution?: (exercise: Exercise, message: string, studentAnswers: string[]) => boolean;
+}
