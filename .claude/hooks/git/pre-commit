@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Tracked git pre-commit. Enable it once per clone:
+#   git config core.hooksPath .claude/hooks/git
+# Refuses a commit whose staged product source calls console.log: server/ (except
+# server/index.ts) and client/src/, tests exempt (see ../print-guard.sh).
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+CLAUDE_PROJECT_DIR="$root" exec bash "$(dirname "${BASH_SOURCE[0]}")/../print-guard.sh" --staged
