@@ -25,3 +25,30 @@ test('starting over clears the feed, and the next hint is at level 1 again', asy
   await helpButton.click();
   await expect(feedLines).toHaveText(['ביקשתי רמז', 'רמז 1 מתוך 3', knownMessage]);
 });
+
+test('another exercise reached through the browser history starts with a feed of its own', async ({
+  page,
+}) => {
+  // Inside the application all the way: the router keeps the exercise screen when only the id
+  // of the address changes, so the screen itself must start again.
+  await page.goto('/');
+  await page.getByRole('link', { name: 'חיבור', exact: true }).click();
+  await expect(page.getByText('חשבו: 47 + 38')).toBeVisible();
+  await page.getByRole('link', { name: 'עוזר למידה' }).click();
+  await page.getByRole('link', { name: 'חיסור', exact: true }).click();
+  const answerInput = page.getByLabel('התשובה שלכם');
+  const feedLines = page.getByRole('log').getByRole('paragraph');
+  await answerInput.fill('35');
+  await page.getByRole('button', { name: 'בדיקה' }).click();
+  await expect(feedLines).toHaveText(['35', 'נכון', 'נכון! פתרתם את התרגיל.']);
+  await expect(answerInput).toBeDisabled();
+
+  // Two steps back in one jump: from the solved subtraction straight to the addition.
+  await page.evaluate(() => window.history.go(-2));
+
+  await expect(page).toHaveURL(/\/exercise\/addition-1$/);
+  await expect(page.getByText('חשבו: 47 + 38')).toBeVisible();
+  await expect(feedLines).toHaveCount(0);
+  await expect(answerInput).toBeEnabled();
+  await expect(answerInput).toHaveValue('');
+});

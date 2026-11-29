@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -62,17 +63,29 @@ export class ExerciseScreen {
     this.exercises()?.find((exercise) => exercise.id === this.id()),
   );
 
-  // A reload of the page is a new session: the id lives in this screen only.
-  private readonly sessionId = signal(crypto.randomUUID());
-  protected readonly feed = signal<FeedEntry[]>([]);
-  protected readonly answer = signal('');
+  // The state of one session. Each part is linked to `id`: the router keeps this component when only the
+  // `:id` of the address changes (a jump in the browser history from one exercise to another), and the screen
+  // must then start as a new one, not show the feed of the exercise it left.
+  // A reload of the page is a new session: the session id lives in this screen only.
+  private readonly sessionId = linkedSignal({
+    source: this.id,
+    computation: () => crypto.randomUUID(),
+  });
+  protected readonly feed = linkedSignal<string, FeedEntry[]>({
+    source: this.id,
+    computation: () => [],
+  });
+  protected readonly answer = linkedSignal({ source: this.id, computation: () => '' });
   protected readonly isAnswerEmpty = computed(() => this.answer().trim() === '');
 
   // True from a click to its response or its failure. Nothing can be sent meanwhile, and starting over
   // waits too: a response of the old session must not land in a new feed.
-  protected readonly isPending = signal(false);
+  protected readonly isPending = linkedSignal({ source: this.id, computation: () => false });
   // Which failure line stands by the input; null when the last action did not fail.
-  protected readonly failure = signal<'assistantUnavailable' | 'requestFailed' | null>(null);
+  protected readonly failure = linkedSignal<
+    string,
+    'assistantUnavailable' | 'requestFailed' | null
+  >({ source: this.id, computation: () => null });
   // Derived from the feed, so starting over clears it with the feed.
   protected readonly isSolved = computed(() =>
     this.feed().some((entry) => entry.type === 'assistantMessage' && entry.status === 'correct'),
@@ -132,8 +145,14 @@ export class ExerciseScreen {
   private sendStudentAction(studentAction: StudentAction): void {
     this.isPending.set(true);
     this.failure.set(null);
+    // A response can arrive after the screen moved to another exercise. It belongs to the session that sent
+    // the action, so it is dropped: the new session has a feed and a pending state of its own.
+    const belongsToSessionOfScreen = () => studentAction.sessionId === this.sessionId();
     this.api.sendStudentAction(this.id(), studentAction).subscribe({
       next: (assistantResponse) => {
+        if (!belongsToSessionOfScreen()) {
+          return;
+        }
         this.addToFeed(studentAction, assistantResponse);
         // A help click leaves the text alone: the student may be in the middle of an answer.
         if (studentAction.action === 'answer') {
@@ -143,6 +162,9 @@ export class ExerciseScreen {
       },
       // A failure adds nothing to the feed and keeps the text, so the student can send it again.
       error: (failedResponse: unknown) => {
+        if (!belongsToSessionOfScreen()) {
+          return;
+        }
         this.failure.set(
           errorCodeOf(failedResponse) === assistantUnavailable
             ? 'assistantUnavailable'
