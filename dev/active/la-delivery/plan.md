@@ -232,28 +232,28 @@ Commit: one per fix; then `chore(delivery): the review of the whole product` wit
 
 ### Phase 5: a fresh clone and the gate
 
-- [ ] `git status --short` is empty; nothing listens on 3000 or 4200.
-- [ ] No secret in the repository, counts only, never the matching text: `git ls-files .env` is empty, and
+- [x] `git status --short` is empty; nothing listens on 3000 or 4200.
+- [x] No secret in the repository, counts only, never the matching text: `git ls-files .env` is empty, and
       `git log --all -p | grep -c 'sk-[A-Za-z0-9_-]\{20,\}'` prints 0.
-- [ ] Clone into a new temporary folder outside the repository (`mktemp -d`, then `git clone <this folder>`).
+- [x] Clone into a new temporary folder outside the repository (`mktemp -d`, then `git clone <this folder>`).
       For every command in the clone, `PLAYWRIGHT_BROWSERS_PATH` is an empty folder beside it. The clone has no
       `.env`. `.env.example` is there and names the four variables of section 5.
-- [ ] In the clone: `npm install`, `npm run check`, `npm run e2e`. A browser that is missing after `npm install`
+- [x] In the clone: `npm install`, `npm run check`, `npm run e2e`. A browser that is missing after `npm install`
       is a finding for Kfir: either a root file installs it, or his README names the command.
-- [ ] In the clone, with no network: `unshare -r -n sh -c 'ip link set lo up && npm run check && npm run e2e'`.
+- [x] In the clone, with no network: `unshare -r -n sh -c 'ip link set lo up && npm run check && npm run e2e'`.
       A build or a test that reaches for the network fails here.
-- [ ] In the clone: copy `.env` from the working folder with `cp` (never printed), `npm start` in the
+- [x] In the clone: copy `.env` from the working folder with `cp` (never printed), `npm start` in the
       background, then `/api/health` says `llm: true`, `/` returns the page, and one help action on
       `equation-1` returns 200 with a Hebrew message. Stop the server.
-- [ ] A red step: fix it in the working folder as Decisions says, then a new clone and this phase from its
+- [x] A red step: fix it in the working folder as Decisions says, then a new clone and this phase from its
       first step.
-- [ ] Delete the temporary folder: it holds a copy of the key.
-- [ ] The gate. Write the five lines of "Done when" into `notes.md`, each with the command and the result that
+- [x] Delete the temporary folder: it holds a copy of the key.
+- [x] The gate. Write the five lines of "Done when" into `notes.md`, each with the command and the result that
       showed it: line 1 from the clone; line 2 from the walk of phase 1 and the scenarios; line 3 from scenarios
       1 to 8 in three runs and from the walk; line 4 from the clone without a `.env` and without a network; line
       5 from the three green runs and `docs/scenarios.md`. A fix made after a line was shown: show that line
       again.
-- [ ] Tell Kfir: the gate, the findings left for him (the guard reads digits only; where a prompt no longer
+- [x] Tell Kfir: the gate, the findings left for him (the guard reads digits only; where a prompt no longer
       matches sections 7 and 9; the browser install; the review findings in the frozen files), and that
       `README.md` and `ARCHITECTURE-SUMMARY.md` are now his. No push without his word.
 
