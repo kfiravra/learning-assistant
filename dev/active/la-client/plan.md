@@ -97,37 +97,37 @@ client/src/app/text-with-math.ts             splitMathRuns and the TextWithMath 
 
 ### Phase 1: ApiService and the list screen
 
-- [ ] Gate: task 1 has landed. `shared/api.ts` exists and agrees with section 6 below (`PublicExercise`,
+- [x] Gate: task 1 has landed. `shared/api.ts` exists and agrees with section 6 below (`PublicExercise`,
       `StudentAction`, `AssistantResponse`, the health response, the four statuses, the error codes);
       `package.json` has the `build` script; `client/` holds the shell on Angular 21 (section 12) and
       `node_modules` is installed; `.gitignore` also lists `.playwright-mcp/` (the Playwright MCP server writes
       snapshots there), `test-results/` and `playwright-report/`: task 1 writes those lines, and this task only
       checks them. Something missing or different: stop and ask Kfir.
-- [ ] Write into `notes.md`: the Angular version, the type names of the contract, how the shell imports `shared/`
+- [x] Write into `notes.md`: the Angular version, the type names of the contract, how the shell imports `shared/`
       (an alias or a relative path), the file naming of the shell, where `angular.json` and the proxy file sit.
-- [ ] Check current Angular practice with the Angular CLI MCP server, before the first component: `list_projects`,
+- [x] Check current Angular practice with the Angular CLI MCP server, before the first component: `list_projects`,
       then `get_best_practices` with the workspace path, then `search_documentation` with the version of the
       workspace (21) for `provideHttpClient`, `withComponentInputBinding`, `HttpErrorResponse` and zoneless change
       detection. Read `searchedVersion` in every result. An API that the installed version no longer has: use
       the current one and note it. A convention that differs from `.claude/rules/angular.md`: the rule file wins;
       note it.
-- [ ] `git config user.name` is `Kfir Avraham`, `git config user.email` is `avraham.kfir.dev@gmail.com`,
+- [x] `git config user.name` is `Kfir Avraham`, `git config user.email` is `avraham.kfir.dev@gmail.com`,
       `git config core.hooksPath` is `.claude/hooks/git` (all three held on 2026-11-29).
-- [ ] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
-- [ ] `app.config.ts`: `provideRouter(routes, withComponentInputBinding())` and `provideHttpClient()`.
-- [ ] `ApiService` (`providedIn: 'root'`, `inject(HttpClient)`): `getHealth()`, `getExercises()`,
+- [x] `client/src/index.html`: `lang="he"`, `dir="rtl"`, the title `עוזר למידה`.
+- [x] `app.config.ts`: `provideRouter(routes, withComponentInputBinding())` and `provideHttpClient()`.
+- [x] `ApiService` (`providedIn: 'root'`, `inject(HttpClient)`): `getHealth()`, `getExercises()`,
       `sendStudentAction(exerciseId, studentAction)`. Relative URLs under `/api`. The types come from
       `shared/api.ts` with `import type`; none is declared again. No other file uses `HttpClient`.
-- [ ] The shell: the header with the name `עוזר למידה` as a link to `/`, then `<main>` with the router outlet.
+- [x] The shell: the header with the name `עוזר למידה` as a link to `/`, then `<main>` with the router outlet.
       The placeholder content of the generated shell goes.
-- [ ] The list screen on `/`: it asks for the exercises once. Three states, each a signal or a `computed()`:
+- [x] The list screen on `/`: it asks for the exercises once. Three states, each a signal or a `computed()`:
       loading (`טוען…`), failed (`משהו השתבש. נסו שוב.`), loaded. Loaded shows the heading `תרגילים`, then for
       each subject a heading with `subjectName` and its exercises as links to `/exercise/:id` that show `title`.
       The grouping is a `computed()`; the order is the order the server returned.
-- [ ] `styles.css`: the base look. A system font stack, calm colours with AA contrast, one visible
+- [x] `styles.css`: the base look. A system font stack, calm colours with AA contrast, one visible
       `:focus-visible` outline for links, buttons and the textarea, one centred column with a maximum inline
       size, logical properties only.
-- [ ] `npm run build` is green. Tick the steps, update `notes.md`.
+- [x] `npm run build` is green. Tick the steps, update `notes.md`.
 
 Verify: `npm run build` (or `/check client/`)
 Commit: `feat(client): the api service and the list screen` when green, with `-- client/ dev/active/la-client/`
@@ -137,12 +137,12 @@ Commit: `feat(client): the api service and the list screen` when green, with `--
 The action route may not exist yet: this phase is built against the types of the contract and proven by the
 build. The click-through is the tester's at the end of Phase 3, or task 4's.
 
-- [ ] Angular CLI MCP server, `search_documentation` for what this screen needs: binding a textarea to a signal
+- [x] Angular CLI MCP server, `search_documentation` for what this screen needs: binding a textarea to a signal
       (and whether the recommended way needs a package that is not installed: then use the native `value` and
       `input` bindings; a new dependency is a question for Kfir), a route parameter as `input()`, `viewChild` with
       an effect after render for scrolling, and whether `@switch` has an exhaustive check in this version.
-- [ ] `app.routes.ts`: `/exercise/:id` to the exercise screen, and any other path redirects to `/`.
-- [ ] `text-with-math.ts`: the pure function `splitMathRuns(text)` and the small component `TextWithMath` (one
+- [x] `app.routes.ts`: `/exercise/:id` to the exercise screen, and any other path redirects to `/`.
+- [x] `text-with-math.ts`: the pure function `splitMathRuns(text)` and the small component `TextWithMath` (one
       `input.required<string>()`, the runs as a `computed()`, an inline template that puts a math run in
       `<span dir="ltr">`). A math run is numbers and `x` joined by `+`, `-` or `=`, with a sign allowed before a
       number; a number alone is not a run. The template adds no space of its own between runs: the spaces
@@ -157,57 +157,57 @@ build. The click-through is the tester's at the end of Phase 3, or task 4's.
       | `נסו להציב x = -3` | `x = -3` |
       | `יש בתשובה 3 משפטים` | none |
       | `רמז 2 מתוך 3` | none |
-- [ ] The exercise screen: `id` arrives as `input.required<string>()`. It asks for the exercises, and a
+- [x] The exercise screen: `id` arrives as `input.required<string>()`. It asks for the exercises, and a
       `computed()` finds the one with this id. An unknown id shows `התרגיל לא נמצא.` and the link
       `חזרה לרשימת התרגילים`. Loading and a failed list show the same lines as the list screen.
-- [ ] The top of the screen: the subject name, the title, and the instructions through `TextWithMath`.
-- [ ] The state, all signals: `sessionId` (a `crypto.randomUUID()` made when the screen opens), `feed` (a list of
+- [x] The top of the screen: the subject name, the title, and the instructions through `TextWithMath`.
+- [x] The state, all signals: `sessionId` (a `crypto.randomUUID()` made when the screen opens), `feed` (a list of
       `FeedEntry`), `answer` (the text of the textarea). `FeedEntry` is a union told apart by `kind`: the
       student's answer, the student's help request, the assistant's message with its status and help level.
       Each entry has a number from a counter, for `track`. The type is the client's own: it describes the
       screen, not the contract.
-- [ ] The feed: `@for` with `track` on the number of the entry, `@switch` on `kind`. An answer shows the
+- [x] The feed: `@for` with `track` on the number of the entry, `@switch` on `kind`. An answer shows the
       student's text with `dir="auto"`. A help request shows `ביקשתי רמז`. An assistant message shows its text
       through `TextWithMath`, with the label of its status: `נכון`, `בדרך הנכונה`, `עוד לא`, `לא הבנתי`; a null
       status is a hint and shows `רמז <help level> מתוך 3`. The feed is a live region (`role="log"`) and scrolls
       to its newest entry after each addition.
-- [ ] The input: a `<label>` `התשובה שלכם` for one `<textarea dir="auto">` with `maxlength` from the constant
+- [x] The input: a `<label>` `התשובה שלכם` for one `<textarea dir="auto">` with `maxlength` from the constant
       `answerMaxLength` (1000). The highest help level (3) is the second named constant, `maxHelpLevel`.
-- [ ] `בדיקה` (a real `<button>`, disabled while the text is empty or only spaces): sends
+- [x] `בדיקה` (a real `<button>`, disabled while the text is empty or only spaces): sends
       `{ action: 'answer', sessionId, answer }` with the text trimmed. On the response it adds the answer entry
       and the assistant entry to the feed and clears the textarea.
-- [ ] `רמז` (a real `<button>`): sends `{ action: 'help', sessionId }`. On the response it adds the help-request
+- [x] `רמז` (a real `<button>`): sends `{ action: 'help', sessionId }`. On the response it adds the help-request
       entry and the assistant entry, and leaves the textarea alone. The client sends no help level and no
       status: it shows the ones that came back.
-- [ ] `התחלה מחדש`: a new `sessionId`, an empty feed, an empty textarea.
-- [ ] `npm run build` is green. Tick the steps, update `notes.md`.
+- [x] `התחלה מחדש`: a new `sessionId`, an empty feed, an empty textarea.
+- [x] `npm run build` is green. Tick the steps, update `notes.md`.
 
 Verify: `npm run build` (or `/check client/`)
 Commit: `feat(client): the exercise screen` when green, with `-- client/ dev/active/la-client/`
 
 ### Phase 3: the pending, error and solved states, the line for a missing key, the layout at 390 wide
 
-- [ ] Pending: an `isPending` signal, true from the click to the response or the failure. While it is true the two
+- [x] Pending: an `isPending` signal, true from the click to the response or the failure. While it is true the two
       buttons and `התחלה מחדש` are disabled, the textarea is read-only, and the feed ends with the line
       `העוזר חושב…`. The line is not a feed entry.
-- [ ] A failed request: `assistant_unavailable` shows `העוזר לא זמין כרגע.`, anything else shows
+- [x] A failed request: `assistant_unavailable` shows `העוזר לא זמין כרגע.`, anything else shows
       `משהו השתבש. נסו שוב.` The line sits by the input with `role="alert"`, the text of the textarea stays,
       nothing is added to the feed, and the next click clears the line. The error code is read from the body of
       the failed response as `unknown`, narrowed by checks; a cast with `as` is not a check.
-- [ ] Solved: a response with the status `correct` sets an `isSolved` signal. The textarea and both buttons are
+- [x] Solved: a response with the status `correct` sets an `isSolved` signal. The textarea and both buttons are
       disabled and the link `חזרה לרשימת התרגילים` shows. `התחלה מחדש` stays active and clears the solved state
       and any error line with the rest.
-- [ ] The missing key: the shell asks for the health once. When `llm` is false it shows, at the top of every
+- [x] The missing key: the shell asks for the health once. When `llm` is false it shows, at the top of every
       screen, `אין מפתח API. בדיקת התשובות במתמטיקה עובדת, העוזר לא.` A failed health request shows no line.
-- [ ] The layout at 390 wide: one column; the textarea takes the full inline size; the two buttons sit side by
+- [x] The layout at 390 wide: one column; the textarea takes the full inline size; the two buttons sit side by
       side and are at least 44px high; a long word or a long expression in the feed wraps
       (`overflow-wrap: anywhere`) and the page never scrolls sideways; line breaks in an answer and in a message
       are kept. Logical properties only: no `left`, no `right`.
-- [ ] The look, at both widths: the student's entries and the assistant's entries can be told apart without
+- [x] The look, at both widths: the student's entries and the assistant's entries can be told apart without
       colour alone; a status is always a text label; a disabled button looks disabled; the focus outline is
       visible on the links, the textarea and the three buttons.
-- [ ] `npm run build` is green.
-- [ ] Do the routes exist? `server/app.ts` answers `GET /api/exercises` and `POST /api/exercises/:id/actions`,
+- [x] `npm run build` is green.
+- [x] Do the routes exist? `server/app.ts` answers `GET /api/exercises` and `POST /api/exercises/:id/actions`,
       and the server task has committed them.
       - They do: make sure nothing listens on 3000 or 4200 (the server session may hold them: then ask Kfir),
         run `npm run dev`, and hand the flow below to the tester agent with
@@ -215,7 +215,7 @@ Commit: `feat(client): the exercise screen` when green, with `-- client/ dev/act
         what it finds in `client/`, build again.
       - They do not: write into `notes.md` that the look at 1280 and at 390 wide moves to task 4, with the flow
         below.
-- [ ] Tick the steps, update `notes.md`.
+- [x] Tick the steps, update `notes.md`.
 
 Verify: `npm run build` (or `/check client/`)
 Commit: `feat(client): pending, error and solved states, and the narrow layout` when green, with
